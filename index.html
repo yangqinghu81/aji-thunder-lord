@@ -504,6 +504,27 @@ function applyLoadout(){applyMetaStats()}
 function selectLoadout(type,id){if(type==='ship'&&shipSpecs[id])shipId=id;if(type==='weapon'&&weaponSpecs[id])weaponMode=id;document.querySelectorAll('[data-ship]').forEach(b=>b.classList.toggle('selected',b.dataset.ship===shipId));document.querySelectorAll('[data-weapon]').forEach(b=>b.classList.toggle('selected',b.dataset.weapon===weaponMode));$('shipdesc').textContent=shipSpecs[shipId].desc;$('weapondesc').textContent=weaponSpecs[weaponMode].desc;setWeapon(weaponMode);}
 function showBattleReport(){playing=false;document.body.classList.remove('inBattle');menuOpen=false;$('battleMenu').style.display='none';$('garage').style.display='none';$('endConfirm').style.display='none';bankRunCoins();$('battleMenuBtn').style.display='none';const elapsed=Math.max(0,Math.floor((performance.now()-battleStart)/1000)),mm=String(Math.floor(elapsed/60)).padStart(2,"0"),ss=String(elapsed%60).padStart(2,"0");$("report-time").textContent=mm+":"+ss;$("report-level").textContent="LV."+highestLevel;$("report-enemies").textContent=enemyKills;$("report-bosses").textContent=bossKills;$("report-kills").textContent=kills;$("report-score").textContent=score;$("report-subtitle").textContent="本次横扫结束 · 本局带出 "+lastRunBanked+" 金币 · 账户累计 "+meta.gold+" 金币";$("report-skills").innerHTML=Object.entries(skillNames).map(([k,n])=>'<div>'+n+'<b>'+(skillUses[k]||0)+' 次</b></div>').join("");$("defeat").style.display="flex"}
 function takeDamage(amount){if(player.invuln>0||dashInvuln>0||!playing)return;if(absoluteDomain&&Math.hypot(player.x-absoluteDomain.x,player.y-absoluteDomain.y)<absoluteDomain.r){absoluteDomain.absorbed+=amount;for(let k=0;k<8;k++){const a=Math.random()*Math.PI*2,sp=1+Math.random()*2;absorbFx.push({x:player.x,y:player.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:16,max:16,size:1.5+Math.random()*2})}if(frame-lastAbsorbSfxFrame>3){sfx("absorb");lastAbsorbSfxFrame=frame}return}let actual=Math.max(1,amount-player.defense*.65);damageFlash=Math.max(damageFlash,.22);if(player.shield>0){const absorbed=Math.min(player.shield,actual);player.shield-=absorbed;actual-=absorbed;shieldRegenDelay=240}if(actual>0)player.hp=Math.max(0,player.hp-actual);player.invuln=42;burst(player.x,player.y,"#ff6688",12);sfx("hit");if(player.hp<=0){playing=false;if(!reviveUsed){$("revive").style.display="flex";toast("战机失能 · 紧急复苏待命")}else{showBattleReport()}}}
+function updateSpecialEnemyAI(dt){
+ const step=dt/16.7;
+ for(let i=0;i<enemies.length;i++){
+  const e=enemies[i];e.age=(e.age||0)+step;
+  if(e.kind==='kamikaze'){
+   const a=Math.atan2(player.y-e.y,player.x-e.x);e.x+=Math.cos(a)*e.v*.62*step;e.y+=Math.sin(a)*e.v*.62*step;
+   if(Math.hypot(e.x-player.x,e.y-player.y)<e.r+player.r+8){takeDamage(e.damage||22);e.hp=0;burst(e.x,e.y,'#ff583e',24)}
+  }else if(e.kind==='crescent'){
+   const direction=e.arcSide<0?Math.PI:0;e.x=W*.5+Math.cos(e.age*.035+direction)*W*.48+(e.arc-(e.arcCount-1)/2)*2.5;
+  }else if(e.kind==='interceptor'){
+   e.x+=Math.sin(e.age*.12+e.phase)*2.6*step;
+  }else if(e.kind==='stealth'){
+   e.x+=Math.sin(e.age*.045+e.phase)*1.4*step;
+  }else if(e.kind==='repair'&&e.fire<=0){
+   for(let j=0;j<enemies.length;j++){const ally=enemies[j];if(ally!==e&&ally.hp>0&&Math.hypot(ally.x-e.x,ally.y-e.y)<145)ally.hp=Math.min(ally.max,ally.hp+ally.max*.035)}
+   e.fire=95;
+  }else if(e.kind==='shield'&&e.fire<=0){e.shieldPulse=42;e.fire=120}
+  if(e.kind==='bomber'&&e.fire<=0&&e.y>35&&e.y<H*.72){enemyShots.push({x:e.x,y:e.y+12,vx:(player.x-e.x)*.006,vy:1.15,life:130,bomb:true,fuse:85,radius:62});e.fire=88}
+  if(e.kind==='sniper'&&e.fire<=0&&e.y>25&&e.y<H*.68){const a=Math.atan2(player.y-e.y,player.x-e.x);enemyShots.push({x:e.x,y:e.y+10,vx:Math.cos(a)*5.2,vy:Math.sin(a)*5.2,life:180,sniper:true});e.fire=155}
+ }
+}
 function update(dt){if(menuOpen)return;const combatStep=dt/16.7;updateCombatSystems(combatStep);if(shieldRegenDelay>0)shieldRegenDelay-=dt/16.7;else if(player.shield<player.maxShield&&player.maxShield>0)player.shield=Math.min(player.maxShield,player.shield+Math.max(.03,player.maxShield*(.000833+meta.upgrades.regen*.00018))*dt/16.7);if(paused){
  const step=dt/16.7,boost=1.5;
  fireWingWeapons(step);timeLeft-=step;
@@ -543,7 +564,7 @@ function update(dt){if(menuOpen)return;const combatStep=dt/16.7;updateCombatSyst
  drops=drops.filter(d=>d.life>0&&d.y<H+40);
  if(timeLeft<=0){enemyShots=enemyShots.filter(q=>Math.hypot(q.x-player.x,q.y-player.y)>player.r+12);paused=false;stopSkillDrone('time');try{zaWarudoAudio.pause();zaWarudoAudio.currentTime=0}catch(e){}$('timefx').style.display='none';$('timeintro').style.display='none';if(soundEnabled)startBgm()}
  return
-}frame++;player.invuln=Math.max(0,player.invuln-dt/16.7);if(!paused&&frame%27===0&&enemies.length<34)spawn();updateSpawnDirector(dt);updateDomainShots(dt/16.7);fireWingWeapons(dt/16.7);updateDrillSatellite(dt);if(player.fire>0)player.fire-=dt/16.7;
+}frame++;player.invuln=Math.max(0,player.invuln-dt/16.7);if(!paused&&frame%27===0&&enemies.length<34)spawn();updateSpawnDirector(dt);updateSpecialEnemyAI(dt);updateDomainShots(dt/16.7);fireWingWeapons(dt/16.7);updateDrillSatellite(dt);if(player.fire>0)player.fire-=dt/16.7;
  let dx=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0)+joy.x,dy=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)+joy.y;let l=Math.hypot(dx,dy)||1;player.x=Math.max(20,Math.min(W-20,player.x+dx/l*player.speed*(actionHeld?.85:1)*dt/16.7));player.y=Math.max(24,Math.min(H-24,player.y+dy/l*player.speed*(actionHeld?.85:1)*dt/16.7));if(dashTimer>0){player.x=Math.max(16,Math.min(W-16,player.x+dashVX*dt/16.7));player.y=Math.max(20,Math.min(H-20,player.y+dashVY*dt/16.7))}fire();
  Object.keys(cool).forEach(k=>cool[k]=Math.max(0,cool[k]-dt/16.7));Object.keys(skillFx).forEach(k=>skillFx[k]=Math.max(0,skillFx[k]-dt/16.7));if(paused){timeLeft-=dt/16.7;if(timeLeft<=0){enemyShots=enemyShots.filter(q=>Math.hypot(q.x-player.x,q.y-player.y)>player.r+12);paused=false;stopSkillDrone('time');try{zaWarudoAudio.pause();zaWarudoAudio.currentTime=0}catch(e){}$('timefx').style.display='none';$('timeintro').style.display='none'}}player.shield=Math.max(0,player.shield-dt/16.7);if(barrier){barrier.life=player.shield;if(player.shield<=0)barrier=null}player.laser=Math.max(0,player.laser-dt/16.7);if(player.laser<=0&&laserDrone)stopSkillDrone('laser');
  shots.forEach(s=>{if(s.beam){s.life-=dt/16.7;s.hit=s.hit||[]}else if(s.rocket){steerRocket(s,dt/16.7);s.x+=s.vx*dt/16.7;s.y+=s.vy*dt/16.7;s.life--}else{s.x+=(s.vx||0)*dt/16.7;s.y-=s.v*Math.sqrt(Math.max(.01,1-Math.pow((s.vx||0)/s.v,2)))*dt/16.7}});shots=shots.filter(s=>s.beam?s.life>0:s.rocket?s.life>0&&s.y>-30:s.y>-20);
