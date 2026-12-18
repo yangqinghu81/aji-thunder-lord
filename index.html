@@ -52,7 +52,7 @@ h1{margin:0 0 8px;font-size:27px;color:#9beeff}p{color:#bfd7f5;font-size:14px;li
   <button class="skill" data-s="nova"><b>✹</b>创世神罚<small>终极 22s</small></button>
  </div>
 </div>
-<div class="overlay" id="start"><div class="panel"><h1>阿九：雷霆主宰</h1><p>驾驶雷霆战机，横扫无尽敌潮。<br>自动开火 · 五颗护卫球 · 六种手动神技<br>升级只会越来越强，阿九不会倒下。</p><button class="primary" id="startbtn">开始横扫</button><p style="font-size:11px">手机：左侧摇杆移动，右侧释放技能<br>电脑：方向键 / WASD 移动，数字键 1–6 放技能</p></div></div>
+<div class="overlay" id="start"><div class="panel"><h1>阿九：雷霆主宰</h1><p>驾驶雷霆战机，横扫无尽敌潮。<br>自动开火 · 五颗护卫球 · 六种手动神技<br>升级只会越来越强，阿九不会倒下。</p><button class="primary" id="startbtn" type="button">开始横扫</button><p id="booterror" style="font-size:12px;color:#ffb5b5;min-height:1.4em"></p><p style="font-size:11px">手机：左侧摇杆移动，右侧释放技能<br>电脑：方向键 / WASD 移动，数字键 1–6 放技能</p></div></div>
 <div class="overlay" id="levelup"><div class="panel"><h1>⚡ 超限进化</h1><p id="leveldesc">选择一项强化</p><div class="choices" id="choices"></div></div></div>
 <script>
 (()=>{
@@ -78,7 +78,10 @@ function useSkill(s){if(!playing||cool[s]>0)return;let cd={laser:360,shield:480,
  if(s==='nova'){skillFx.nova=100;enemies.forEach(e=>e.hp-=180*power.nova);bullets=[];for(let i=0;i<24;i++)burst(Math.random()*W,Math.random()*H*.75,'#fff49a',24);toast('创世神罚 · 天地终焉！')}
  }
 document.querySelectorAll('.skill').forEach(b=>b.addEventListener('click',()=>useSkill(b.dataset.s)));
-$('startbtn').onclick=()=>{$('start').style.display='none';playing=true;last=performance.now();addOrb();requestAnimationFrame(loop)};
+function startGame(e){if(e)e.preventDefault();if(playing)return;try{$('booterror').textContent='';if(!ctx)throw new Error('Canvas 2D 不可用');$('start').style.display='none';playing=true;last=performance.now();if(!orbs.length)addOrb();toast('战斗开始！');requestAnimationFrame(loop)}catch(err){playing=false;$('start').style.display='flex';$('booterror').textContent='启动失败：'+(err&&err.message?err.message:String(err));console.error(err)}} 
+$('startbtn').addEventListener('click',startGame);$('startbtn').addEventListener('pointerup',startGame);
+window.addEventListener('error',e=>{if($('booterror')){$('booterror').textContent='游戏脚本错误：'+(e.message||'未知错误');$('start').style.display='flex';playing=false}console.error(e.error||e.message)});
+
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;let n=Number(e.key);if(n>=1&&n<=6)useSkill(['laser','shield','missile','blackhole','time','nova'][n-1])});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 const stick=$('joystick'),knob=$('knob');let active=false,cx=0,cy=0;
@@ -159,6 +162,6 @@ function draw(){ctx.clearRect(0,0,W,H);let g=ctx.createLinearGradient(0,0,0,H);g
  if(paused){ctx.save();ctx.fillStyle='#5c4aa522';ctx.fillRect(0,0,W,H);ctx.strokeStyle='#d8ccff66';ctx.lineWidth=2;for(let i=0;i<34;i++){let x=(i*113+frame*1.4)%W;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+90,H);ctx.stroke()}ctx.restore()}
  particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/45);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.r,p.r);ctx.globalAlpha=1});
 }
-function loop(t){if(!playing)return;let dt=Math.min(34,t-last||16);last=t;update(dt);draw();requestAnimationFrame(loop)}
+function loop(t){if(!playing)return;try{let dt=Math.min(34,t-last||16);last=t;update(dt);draw();requestAnimationFrame(loop)}catch(err){playing=false;$('start').style.display='flex';$('booterror').textContent='战斗启动后发生错误：'+(err&&err.message?err.message:String(err));console.error(err)}}
 })();
 </script></body></html>
