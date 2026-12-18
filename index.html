@@ -284,7 +284,7 @@ document.addEventListener('touchstart',e=>{
  const t=e.changedTouches[0],target=e.target;
  const skill=target.closest&&target.closest('.skill');
  if(skill){e.preventDefault();e.stopPropagation();return}
- if(!playing||(target.closest&&target.closest('.overlay'))||(target.closest&&target.closest('#soundbtn'))||t.clientX>W*.58)return;
+ if(!playing||(target.closest&&target.closest('.overlay'))||(target.closest&&target.closest('#soundbtn'))||(target.closest&&target.closest('#skillopen'))||t.clientX>W*.58)return;
  e.preventDefault();startJoy(t.clientX,t.clientY,t.identifier,true);
 },{passive:false,capture:true});
 document.addEventListener('touchmove',e=>{if(joyTouch===null)return;e.preventDefault();for(const t of e.changedTouches)if(t.identifier===joyTouch)moveJoyXY(t.clientX,t.clientY)},{passive:false});
