@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070b1c"><title>阿九：雷霆主宰</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050816;color:#eaf6ff;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;background:radial-gradient(ellipse at 50% 70%,#13264b 0,#080e25 45%,#030611 100%)}
+.hud{position:fixed;z-index:2;left:12px;right:12px;top:max(10px,env(safe-area-inset-top));pointer-events:none;text-shadow:0 2px 8px #000}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.brand{font-weight:900;letter-spacing:1px;font-size:18px;color:#8eeaff}.stats{font-size:12px;text-align:right;line-height:1.65;color:#d8e8ff}
+.bar{height:7px;background:#263656;border-radius:8px;overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#00d9ff,#b7fbff);box-shadow:0 0 12px #00d9ff}
+.bottom{position:fixed;z-index:3;left:10px;right:10px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+.skillgrid{display:grid;grid-template-columns:repeat(3,62px);gap:7px;pointer-events:auto}
+.skill{height:58px;border:1px solid #4acfff88;border-radius:13px;background:linear-gradient(145deg,#102b4ddd,#09152ddd);color:#e9fbff;font-size:11px;font-weight:800;box-shadow:0 0 14px #00aaff22;position:relative;overflow:hidden}
+.skill b{display:block;font-size:17px;line-height:22px}.skill small{font-size:9px;color:#9bdcff}.skill:disabled{opacity:.48;filter:grayscale(.6)}
+#joystick{width:112px;height:112px;border:1px solid #7ccfff66;border-radius:50%;background:#16345a55;position:relative;pointer-events:auto;touch-action:none}
+#knob{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c9f8ff,#2a9edb);position:absolute;left:34px;top:34px;box-shadow:0 0 20px #00cfff99}
+.overlay{position:fixed;z-index:5;inset:0;display:flex;align-items:center;justify-content:center;background:#030716dd;padding:20px}
+.panel{width:min(440px,100%);border:1px solid #4acfff88;border-radius:22px;background:linear-gradient(160deg,#14294a,#080f25);padding:24px;text-align:center;box-shadow:0 0 60px #007bff33}
+h1{margin:0 0 8px;font-size:27px;color:#9beeff}p{color:#bfd7f5;font-size:14px;line-height:1.65}.primary{border:0;border-radius:13px;padding:13px 25px;font-size:16px;font-weight:900;color:#03101c;background:linear-gradient(90deg,#50dcff,#b7fbff);box-shadow:0 0 24px #00bfff55}
+#levelup{display:none}.choices{display:grid;gap:10px;margin-top:16px}.choice{padding:13px;border-radius:12px;background:#122b4d;border:1px solid #4fcfff66;color:white;text-align:left;font-size:14px}
+#toast{position:fixed;z-index:4;top:35%;left:0;right:0;text-align:center;font-size:26px;font-weight:1000;color:#b9f7ff;text-shadow:0 0 18px #00bfff;pointer-events:none;opacity:0;transition:opacity .2s}
+@media(min-width:700px){.bottom{left:calc(50% - 310px);right:calc(50% - 310px)}}
+</style></head>
+<body>
+<canvas id="game"></canvas>
+<div class="hud"><div class="top"><div><div class="brand">⚡ 阿九：雷霆主宰</div><div style="font-size:11px;color:#9cb9db">无尽战场 · 超限进化</div></div><div class="stats"><div id="stats">LV.1　击破 0　击杀 0</div><div id="xptext">能量 0 / 10</div></div></div><div class="bar"><i id="xpbar"></i></div></div>
+<div id="toast"></div>
+<div class="bottom">
+ <div id="joystick"><div id="knob"></div></div>
+ <div class="skillgrid">
+  <button class="skill" data-s="laser"><b>☄</b>天罚激光<small>冷却 6s</small></button>
+  <button class="skill" data-s="shield"><b>◇</b>绝对领域<small>冷却 8s</small></button>
+  <button class="skill" data-s="missile"><b>➶</b>万箭归宗<small>冷却 7s</small></button>
+  <button class="skill" data-s="blackhole"><b>✺</b>黑洞吞噬<small>冷却 10s</small></button>
+  <button class="skill" data-s="time"><b>Ⅱ</b>时间静止<small>终极 18s</small></button>
+  <button class="skill" data-s="nova"><b>✹</b>创世神罚<small>终极 22s</small></button>
+ </div>
+</div>
+<div class="overlay" id="start"><div class="panel"><h1>阿九：雷霆主宰</h1><p>驾驶雷霆战机，横扫无尽敌潮。<br>自动开火 · 五颗护卫球 · 六种手动神技<br>升级只会越来越强，阿九不会倒下。</p><button class="primary" id="startbtn">开始横扫</button><p style="font-size:11px">手机：左侧摇杆移动，右侧释放技能<br>电脑：方向键 / WASD 移动，数字键 1–6 放技能</p></div></div>
+<div class="overlay" id="levelup"><div class="panel"><h1>⚡ 超限进化</h1><p id="leveldesc">选择一项强化</p><div class="choices" id="choices"></div></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W,H,dpr,playing=false,last=0,frame=0,level=1,xp=0,xpNeed=10,kills=0,score=0,paused=false;
+const player={x:0,y:0,r:13,speed:4.6,damage:1,fire:0,shield:0,laser:0,invuln:0};
+let enemies=[],bullets=[],shots=[],particles=[],orbs=[],floaters=[],cool={laser:0,shield:0,missile:0,blackhole:0,time:0,nova:0},power={laser:1,shield:1,missile:1,blackhole:1,time:1,nova:1};
+const keys={},joy={x:0,y:0},skillNames={laser:'天罚激光',shield:'绝对领域',missile:'万箭归宗',blackhole:'黑洞吞噬',time:'时间静止',nova:'创世神罚'};
+const $=id=>document.getElementById(id);
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);if(!player.x){player.x=W/2;player.y=H*.78}}
+addEventListener('resize',resize);resize();
+function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;setTimeout(()=>$('toast').style.opacity=0,850)}
+function burst(x,y,color,n=12){for(let i=0;i<n;i++){let a=Math.random()*6.28,s=1+Math.random()*5;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:25+Math.random()*20,color,r:1+Math.random()*3})}}
+function spawn(){let x=25+Math.random()*(W-50),r=12+Math.random()*13;enemies.push({x,y:-35,r,hp:2+level*.35+Math.random()*2,max:2+level*.35,v:1+Math.random()*1.2+level*.025,phase:Math.random()*6,color:Math.random()<.2?'#ff61bc':'#ff9b57'})}
+function addOrb(){for(let i=0;i<5;i++)orbs.push({a:i*Math.PI*2/5,r:38})}
+function fire(){if(player.fire>0)return;player.fire= Math.max(5,13-level*.13);shots.push({x:player.x-6,y:player.y-16,v:9+level*.04,d:player.damage});shots.push({x:player.x+6,y:player.y-16,v:9+level*.04,d:player.damage})}
+function useSkill(s){if(!playing||cool[s]>0)return;let cd={laser:360,shield:480,missile:420,blackhole:600,time:1080,nova:1320}[s];cool[s]=Math.max(100,cd*(1-Math.min(.65,(power[s]-1)*.035)));
+ if(s==='laser'){player.laser=100+power.laser*24;toast('天罚激光 · 贯穿裁决！')}
+ if(s==='shield'){player.shield=170+power.shield*35;toast('绝对领域 · 万弹不侵！')}
+ if(s==='missile'){for(let i=0;i<10+power.missile*5;i++){let a=(i/(10+power.missile*5))*Math.PI*2;bullets.push({x:player.x,y:player.y,vx:Math.cos(a)*2.5,vy:-4-Math.sin(a)*2,d:7+power.missile*2,life:90,homing:true})}toast('万箭归宗！')}
+ if(s==='blackhole'){enemies.forEach(e=>{e.hp-=20*power.blackhole});bullets=bullets.filter(b=>false);burst(player.x,player.y-100,'#9a6bff',65);toast('黑洞吞噬 · 敌阵崩塌！')}
+ if(s==='time'){paused=true;setTimeout(()=>paused=false,1800);toast('时间静止！')}
+ if(s==='nova'){enemies.forEach(e=>e.hp-=100*power.nova);bullets=[];for(let i=0;i<9;i++)burst(Math.random()*W,Math.random()*H*.7,'#7df7ff',18);toast('创世神罚 · 全屏清算！')}
+ }
+document.querySelectorAll('.skill').forEach(b=>b.addEventListener('click',()=>useSkill(b.dataset.s)));
+$('startbtn').onclick=()=>{$('start').style.display='none';playing=true;last=performance.now();addOrb();requestAnimationFrame(loop)};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;let n=Number(e.key);if(n>=1&&n<=6)useSkill(['laser','shield','missile','blackhole','time','nova'][n-1])});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const stick=$('joystick'),knob=$('knob');let active=false,cx=0,cy=0;
+stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);cx=stick.getBoundingClientRect().left+56;cy=stick.getBoundingClientRect().top+56;moveJoy(e)});
+stick.addEventListener('pointermove',e=>{if(active)moveJoy(e)});function moveJoy(e){let dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),m=Math.min(36,l);joy.x=l?dx/l*m/36:0;joy.y=l?dy/l*m/36:0;knob.style.left=(34+joy.x*34)+'px';knob.style.top=(34+joy.y*34)+'px'}
+function endJoy(){active=false;joy.x=joy.y=0;knob.style.left='34px';knob.style.top='34px'}stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);
+function upgrade(){playing=false;paused=true;let opts=[['火力超载','主炮伤害永久提升 70%',()=>player.damage*=1.7],['极速连射','射击速度提升 25%',()=>player.fire=Math.max(0,player.fire-3)],['五曜护卫','护卫球伤害与拦截范围提升',()=>orbs.forEach(o=>o.r+=9)],['天罚进化','天罚激光威力与持续时间提升',()=>power.laser+=2],['神域强化','绝对领域持续时间与冲击力提升',()=>power.shield+=2],['导弹军团','导弹数量与伤害提升',()=>power.missile+=2],['黑洞扩张','黑洞吞噬威力提升',()=>power.blackhole+=2],['终极超限','两种终极技能威力提升',()=>{power.time+=2;power.nova+=2}],['能量核心','移动速度提升 15%',()=>player.speed*=1.15]];
+let picked=opts.sort(()=>Math.random()-.5).slice(0,3);$('choices').innerHTML='';$('leveldesc').textContent='阿九等级 '+level+' · 选择一项强化';picked.forEach(o=>{let b=document.createElement('button');b.className='choice';b.innerHTML='<b>'+o[0]+'</b><br><span style="color:#b8d8f4">'+o[1]+'</span>';b.onclick=()=>{o[2]();$('levelup').style.display='none';paused=false;playing=true;last=performance.now();requestAnimationFrame(loop)};$('choices').appendChild(b)});$('levelup').style.display='flex'}
+function update(dt){frame++;if(frame%48===0)spawn();if(player.fire>0)player.fire-=dt/16.7;fire();
+ let dx=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0)+joy.x,dy=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)+joy.y;let l=Math.hypot(dx,dy)||1;player.x=Math.max(20,Math.min(W-20,player.x+dx/l*player.speed*dt/16.7));player.y=Math.max(H*.35,Math.min(H-130,player.y+dy/l*player.speed*dt/16.7));
+ Object.keys(cool).forEach(k=>cool[k]=Math.max(0,cool[k]-dt/16.7));player.shield=Math.max(0,player.shield-dt/16.7);player.laser=Math.max(0,player.laser-dt/16.7);
+ shots.forEach(s=>{s.y-=s.v*dt/16.7});shots=shots.filter(s=>s.y>-20);
+ bullets.forEach(b=>{if(b.homing&&enemies.length){let e=enemies[0],a=Math.atan2(e.y-b.y,e.x-b.x);b.vx+=Math.cos(a)*.12;b.vy+=Math.sin(a)*.12}b.x+=b.vx*dt/16.7;b.y+=b.vy*dt/16.7;b.life--});bullets=bullets.filter(b=>b.life>0&&b.y<H+30);
+ enemies.forEach(e=>{if(!paused){e.y+=e.v*dt/16.7;e.x+=Math.sin(frame*.035+e.phase)*.7}shots.forEach(s=>{if(Math.hypot(e.x-s.x,e.y-s.y)<e.r+5){e.hp-=s.d;s.y=-50;burst(e.x,e.y,'#ffb66d',3)}});bullets.forEach(b=>{if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+7){e.hp-=b.d;b.life=0;burst(e.x,e.y,'#8eeaff',4)}});if(player.laser>0&&Math.abs(e.x-player.x)<28)e.hp-=.16*power.laser;if(player.shield>0&&Math.hypot(e.x-player.x,e.y-player.y)<100)e.hp-=.16*power.shield;orbs.forEach(o=>{let ox=player.x+Math.cos(o.a+frame*.035)*o.r,oy=player.y+Math.sin(o.a+frame*.035)*o.r;if(Math.hypot(e.x-ox,e.y-oy)<e.r+10)e.hp-=.12})});
+ enemies=enemies.filter(e=>{if(e.hp<=0){kills++;score+=10;xp+=2+Math.floor(level/5);burst(e.x,e.y,e.color,18);if(xp>=xpNeed){xp-=xpNeed;level++;xpNeed=Math.floor(xpNeed*1.22+4);upgrade()}return false}return e.y<H+45});
+ particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life--});particles=particles.filter(p=>p.life>0);
+ if(frame%90===0){score+=1}
+ $('stats').textContent=`LV.${level}　击破 ${score}　击杀 ${kills}`;$('xptext').textContent=`能量 ${xp} / ${xpNeed}`;$('xpbar').style.width=(xp/xpNeed*100)+'%';
+ document.querySelectorAll('.skill').forEach(b=>{let c=cool[b.dataset.s],sec=Math.ceil(c/60);b.disabled=c>0;b.querySelector('small').textContent=c>0?`冷却 ${sec}s`:`${b.dataset.s==='time'||b.dataset.s==='nova'?'终极就绪':'就绪'}`});
+}
+function draw(){ctx.clearRect(0,0,W,H);let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#05091b');g.addColorStop(1,'#10264b');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<65;i++){let x=(i*97)%W,y=(i*173+frame*1.8)%H;ctx.fillStyle=i%4?'#80bfff66':'#d8faffaa';ctx.fillRect(x,y,1.5,1.5)}
+ // player aura and ship
+ ctx.save();ctx.translate(player.x,player.y);ctx.shadowBlur=25;ctx.shadowColor='#00dfff';ctx.fillStyle='#4deaff';ctx.beginPath();ctx.moveTo(0,-22);ctx.lineTo(16,15);ctx.lineTo(0,9);ctx.lineTo(-16,15);ctx.closePath();ctx.fill();ctx.fillStyle='#eaffff';ctx.beginPath();ctx.moveTo(0,-15);ctx.lineTo(5,8);ctx.lineTo(-5,8);ctx.fill();ctx.restore();
+ orbs.forEach(o=>{let x=player.x+Math.cos(o.a+frame*.035)*o.r,y=player.y+Math.sin(o.a+frame*.035)*o.r;ctx.beginPath();ctx.fillStyle='#5ff7ff';ctx.shadowBlur=18;ctx.shadowColor='#00eaff';ctx.arc(x,y,7,0,7);ctx.fill();ctx.shadowBlur=0});
+ if(player.shield>0){ctx.beginPath();ctx.strokeStyle='#8efaff';ctx.lineWidth=4;ctx.shadowBlur=24;ctx.shadowColor='#00eaff';ctx.arc(player.x,player.y,65,0,7);ctx.stroke();ctx.shadowBlur=0}
+ if(player.laser>0){ctx.fillStyle='#70faff44';ctx.fillRect(player.x-26,0,52,player.y);ctx.fillStyle='#caffff';ctx.shadowBlur=28;ctx.shadowColor='#00eaff';ctx.fillRect(player.x-5,0,10,player.y);ctx.shadowBlur=0}
+ enemies.forEach(e=>{ctx.save();ctx.translate(e.x,e.y);ctx.fillStyle=e.color;ctx.shadowBlur=18;ctx.shadowColor=e.color;ctx.beginPath();ctx.moveTo(0,e.r);ctx.lineTo(e.r,e.r*.2);ctx.lineTo(e.r*.6,-e.r);ctx.lineTo(-e.r*.6,-e.r);ctx.lineTo(-e.r,-e.r*.2);ctx.closePath();ctx.fill();ctx.restore();ctx.fillStyle='#fff';ctx.fillRect(e.x-e.r,e.y-e.r-7,e.r*2,3);ctx.fillStyle='#ff537d';ctx.fillRect(e.x-e.r,e.y-e.r-7,e.r*2*Math.max(0,e.hp/e.max),3)});
+ shots.forEach(s=>{ctx.fillStyle='#c9ffff';ctx.shadowBlur=12;ctx.shadowColor='#00eaff';ctx.fillRect(s.x-2,s.y-9,4,15);ctx.shadowBlur=0});
+ bullets.forEach(b=>{ctx.fillStyle='#b8a0ff';ctx.beginPath();ctx.arc(b.x,b.y,4,0,7);ctx.fill()});
+ particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life/45);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.r,p.r);ctx.globalAlpha=1});
+}
+function loop(t){if(!playing)return;let dt=Math.min(34,t-last||16);last=t;if(!paused)update(dt);draw();requestAnimationFrame(loop)}
+})();
+</script></body></html>
