@@ -300,7 +300,7 @@ function spawnEnemyWave(vacancyFill=false){
  const side=Math.random()<.5?-1:1,cx=W*(.28+Math.random()*.44);
  units.forEach((kind,i)=>{const col=i%5,row=Math.floor(i/5),x=Math.max(22,Math.min(W-22,cx+(col-2)*42+(Math.random()-.5)*14)),y=-35-row*38-(col%2)*10;spawnEnemyType(kind,x,y,{waveEscort:true,moveSide:side,formationLeader:i===0})});
  added+=units.length;
- if(added){waveIndex++;toast((vacancyFill?'⚠ 敌军补位：':'🚨 新敌军波次：')+template.name+'！')}
+ if(added){if(!vacancyFill)waveIndex++;if(!vacancyFill||added>=3)toast((vacancyFill?'⚠ 敌军补位：':'🚨 新敌军波次：')+template.name+'！')}
  return added;
 }
 function spawnEliteSquad(count=2,flank=false,silent=false){
