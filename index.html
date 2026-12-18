@@ -306,18 +306,23 @@ let lastTouchEnd=0;document.addEventListener('touchend',e=>{const now=Date.now()
 
 function autoUpgrade(){
  player.maxHp+=4;player.hp=Math.min(player.maxHp,player.hp+4);
- let reward='';
+ // 每次升级主炮增加一发；每5级增加一排；双翼武器每3级各增加一个挂载。
+ gunExtra++;
+ const rewards=['主炮弹幕 +1 发'];
+ if(level%5===0){gunRows=Math.min(12,gunRows+1);rewards.push('主炮增加一排');}
+ if(level%3===0){
+  wingCannon=Math.min(wingCannon+1,8);
+  wingMissile=Math.min(wingMissile+1,8);
+  rewards.push('双翼穿甲弹 +1','双翼导弹 +1');
+ }
  switch(level%6){
-  case 1: player.damage*=1.20;reward='主炮伤害大幅提升';break;
-  case 2: gunExtra=Math.min(8,gunExtra+1);reward='主炮增加一发 · 扇形弹幕扩展';break;
-  case 3: gunRows=Math.min(5,gunRows+2);reward='主炮弹幕增加两排';break;
-  case 4: wingCannon=Math.min(wingCannon+1,8);reward='双翼穿甲弹强化 · 挂载与穿透提升';break;
-  case 5: wingMissile=Math.min(wingMissile+1,8);reward='双翼追踪导弹强化 · 齐射与爆炸提升';break;
-  case 0: gunRate++;gunSpeed+=.25;player.defense+=1;player.speed=Math.min(10,player.speed*1.025);reward='主炮射速与弹速提升 · 装甲强化';break;
+  case 1: player.damage*=1.20;rewards.push('主炮伤害提升');break;
+  case 3: gunSpeed+=.55;rewards.push('主炮弹速提升');break;
+  case 0: gunRate++;player.defense+=1;player.speed=Math.min(10,player.speed*1.025);rewards.push('射速与装甲强化');break;
  }
  shipTier=Math.max(shipTier,Math.floor(level/3));
- if(level===20){player.damage*=1.35;shipTier=Math.max(shipTier,7);toast('阿九 · 雷霆主宰形态进化！技能点 +1')}
- else toast('战机自动进化 · '+reward+'　技能点 +1');
+ if(level===20){player.damage*=1.35;shipTier=Math.max(shipTier,7);rewards.push('阿九·雷霆主宰形态进化');}
+ toast('战机自动进化 · '+rewards.join(' · ')+'　技能点 +1');
  burst(player.x,player.y,'#b8faff',38);
 }
 function renderSkillPanel(){
