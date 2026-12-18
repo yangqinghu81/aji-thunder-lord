@@ -79,20 +79,34 @@ function startSkillDrone(kind){
  if(!soundEnabled||!audioCtx||audioCtx.state!=="running")return;
  stopSkillDrone(kind);
  try{
-  const now=audioCtx.currentTime,g=audioCtx.createGain(),a=audioCtx.createOscillator(),b=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter();
-  g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(kind==="laser"?.052:.032,now+.16);
-  filter.type="lowpass";filter.frequency.setValueAtTime(kind==="laser"?2400:900,now);
-  a.type=kind==="laser"?"sawtooth":"triangle";a.frequency.setValueAtTime(kind==="laser"?74:58,now);
-  b.type=kind==="laser"?"sawtooth":"sine";b.frequency.setValueAtTime(kind==="laser"?980:330,now);
-  a.detune.setValueAtTime(-7,now);b.detune.setValueAtTime(9,now);
-  a.connect(filter);b.connect(filter);filter.connect(g);g.connect(audioCtx.destination);
-  a.start(now);b.start(now);
-  const voice={a,b,g};if(kind==="laser")laserDrone=voice;else timeDrone=voice;
+  const now=audioCtx.currentTime,g=audioCtx.createGain(),a=audioCtx.createOscillator(),b=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter(),voices=[a,b];
+  g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(kind==="laser"?.072:.032,now+.12);
+  filter.type="lowpass";filter.frequency.setValueAtTime(kind==="laser"?5200:900,now);
+  a.type=kind==="laser"?"sawtooth":"triangle";a.frequency.setValueAtTime(kind==="laser"?66:58,now);
+  b.type=kind==="laser"?"sawtooth":"sine";b.frequency.setValueAtTime(kind==="laser"?1280:330,now);
+  a.detune.setValueAtTime(-11,now);b.detune.setValueAtTime(13,now);
+  a.connect(filter);b.connect(filter);filter.connect(g);
+  if(kind==="laser"){
+   const length=Math.floor(audioCtx.sampleRate*.82),buffer=audioCtx.createBuffer(1,length,audioCtx.sampleRate),data=buffer.getChannelData(0);
+   let pulse=0,level=0;
+   for(let i=0;i<length;i++){
+    if(i%Math.floor(audioCtx.sampleRate*.004)===0){pulse=Math.random()<.58?(.22+Math.random()*.78):.025;level=pulse}
+    level+=(pulse-level)*.22;data[i]=(Math.random()*2-1)*level;
+   }
+   const noise=audioCtx.createBufferSource(),high=audioCtx.createBiquadFilter(),low=audioCtx.createBiquadFilter(),ng=audioCtx.createGain();
+   noise.buffer=buffer;noise.loop=true;high.type="highpass";high.frequency.setValueAtTime(1050,now);low.type="lowpass";low.frequency.setValueAtTime(6800,now);ng.gain.setValueAtTime(.19,now);
+   noise.connect(high);high.connect(low);low.connect(ng);ng.connect(g);noise.start(now);voices.push(noise);
+   const spark=audioCtx.createOscillator(),sparkFilter=audioCtx.createBiquadFilter(),sparkGain=audioCtx.createGain();
+   spark.type="square";spark.frequency.setValueAtTime(2350,now);sparkFilter.type="bandpass";sparkFilter.frequency.setValueAtTime(3100,now);sparkFilter.Q.setValueAtTime(1.4,now);sparkGain.gain.setValueAtTime(.12,now);
+   spark.connect(sparkFilter);sparkFilter.connect(sparkGain);sparkGain.connect(g);spark.start(now);voices.push(spark);
+  }
+  g.connect(audioCtx.destination);a.start(now);b.start(now);
+  const voice={a,b,g,voices};if(kind==="laser")laserDrone=voice;else timeDrone=voice;
  }catch(e){}
 }
 function stopSkillDrone(kind){
  const voice=kind==="laser"?laserDrone:timeDrone;if(!voice)return;
- try{const now=audioCtx.currentTime;voice.g.gain.cancelScheduledValues(now);voice.g.gain.setTargetAtTime(.0001,now,.07);voice.a.stop(now+.28);voice.b.stop(now+.28)}catch(e){}
+ try{const now=audioCtx.currentTime;voice.g.gain.cancelScheduledValues(now);voice.g.gain.setTargetAtTime(.0001,now,.065);(voice.voices||[voice.a,voice.b]).forEach(v=>{try{v.stop(now+.25)}catch(e){}})}catch(e){}
  if(kind==="laser")laserDrone=null;else timeDrone=null;
 }
 function missileLaunchSfx(){
