@@ -289,7 +289,7 @@ function spawnEliteSquad(count=2,flank=false,silent=false){
  for(let i=0;i<n;i++){const x=flank?(side<0?-28:W+28):(W*(i+1)/(n+1)+(Math.random()-.5)*34),y=flank?95+i*64:-35-i*34,r=n===1?29:22+Math.random()*4,hp=baseHp*(n===1?1.8:n===2?1.12:n===3?.86:.72)*(.96+Math.random()*.08);enemies.push({x,y,r,hp,max:hp,v:flank?1.05+Math.random()*.35:.72+Math.random()*.25,phase:Math.random()*6,fire:32+i*18,color:'#d78aff',elite:true,squad:true,flank,side,kind:'elite',age:0})}
  return n;
 }
-function spawnBoss(mini=false){if(boss)return;sfx('boss');const scale=weaponDamageScale(),hp=player.damage*scale*(mini?240:720);boss={x:W/2,y:-90,hp,max:hp,t:0,fire:mini?42:48,phase:1,r:mini?39:62,mini,weakOpen:false,weakAngle:0,weakHp:hp*.12,weakMax:hp*.12,weakDestroyed:false,phaseBurst:0,summonTimer:6+Math.random()*2};if(!mini)spawnEliteSquad(2+Math.floor(Math.random()*2),false,true);toast(mini?'精英指挥舰抵达！护航编队进入战场！':'BOSS战开始！精英护卫队已抵达！')}
+function spawnBoss(mini=false){if(boss)return;sfx('boss');const scale=weaponDamageScale(),hp=player.damage*scale*(mini?240:720);enemies=enemies.filter(e=>!e.elite);boss={x:W/2,y:-90,hp,max:hp,t:0,fire:mini?42:48,phase:1,r:mini?39:62,mini,weakOpen:false,weakAngle:0,weakHp:hp*.12,weakMax:hp*.12,weakDestroyed:false,phaseBurst:0,summonTimer:6+Math.random()*2};spawnEliteSquad(2+Math.floor(Math.random()*2),false,true);toast(mini?'精英指挥舰抵达！护航编队进入战场！':'BOSS战开始！精英护卫队已抵达！')}
 function updateThreatHud(){const pct=Math.min(100,bossThreat/bossThreatNeed*100),bar=$('threatBar'),txt=$('threatText');if(bar)bar.style.width=pct+'%';if(txt)txt.textContent=Math.floor(bossThreat)+' / '+bossThreatNeed+(boss?' · BOSS战':'')}
 function updateSpawnDirector(dt){
  combatElapsed+=dt/1000;
@@ -300,9 +300,8 @@ function updateSpawnDirector(dt){
   const free=Math.min(26-enemies.length,4-eliteCount),roll=Math.random();let filled=0;
   if(free>=2&&reinforcementVacancies>=2&&roll<.55){const n=Math.min(free,reinforcementVacancies,2+Math.floor(Math.random()*3));filled=spawnEliteSquad(n,Math.random()<.25)||0;if(filled)nextEliteAt=combatElapsed+30+Math.random()*15}
   else if(roll<.88){const choices=['bomber','stealth','interceptor','repair','shield','sniper','kamikaze','crescent'],fits=choices.filter(k=>formationSize(k)<=Math.min(26-enemies.length,reinforcementVacancies));if(fits.length){const kind=fits[Math.floor(Math.random()*fits.length)];if(spawnFormation(kind)){filled=formationSize(kind);nextFormationAt=combatElapsed+24+Math.random()*10}}}
-  if(filled){reinforcementVacancies=Math.max(0,reinforcementVacancies-filled);nextPriorityFillAt=combatElapsed+1.5}
-  else if(combatElapsed>=nextPriorityFillAt+2.5){reinforcementVacancies=0;nextPriorityFillAt=0}
-  else nextPriorityFillAt=combatElapsed+1;
+  if(filled){reinforcementVacancies=Math.max(0,reinforcementVacancies-filled);nextPriorityFillAt=reinforcementVacancies>0?combatElapsed+1.5:0}
+  else{reinforcementVacancies=0;nextPriorityFillAt=0}
  }
  if(combatElapsed>=nextEliteAt){
   const free=Math.min(4-eliteCount,26-enemies.length);
