@@ -67,7 +67,7 @@ const player={x:0,y:0,r:13,speed:6.2,damage:1,fire:0,shield:0,laser:0,invuln:0,h
 let enemies=[],bullets=[],shots=[],particles=[],orbs=[],floaters=[],drops=[],enemyShots=[],boss=null,blackhole=null,cool={laser:0,shield:0,missile:0,blackhole:0,time:0,nova:0},power={laser:1,shield:1,missile:1,blackhole:1,time:1,nova:1};
 const skillFx={laser:0,shield:0,missile:0,blackhole:0,time:0,nova:0};const keys={},joy={x:0,y:0},skillNames={laser:'天罚激光',shield:'绝对领域',missile:'万箭归宗',blackhole:'黑洞吞噬',time:'时间静止',nova:'创世神罚'};
 const $=id=>document.getElementById(id);
-let audioCtx=null,soundEnabled=true,lastShotSound=0,bgmGain=null,bgmTimer=null,bgmStep=0,bgmNext=0;
+let audioCtx=null,soundEnabled=true,lastShotSound=0,lastKillSfxFrame=-99,bgmGain=null,bgmTimer=null,bgmStep=0,bgmNext=0;
 function unlockAudio(){
  try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;if(!audioCtx)audioCtx=new AC();if(audioCtx.state==="suspended")audioCtx.resume();return true}catch(e){console.warn("音频初始化失败",e);return false}
 }
@@ -86,6 +86,8 @@ function sfx(name){
  time:()=>{tone(1320,.48,"sine",.055,330);tone(660,.72,"triangle",.06,82);tone(110,.55,"sawtooth",.035,45)},
  nova:()=>{tone(48,.95,"sawtooth",.095,1450);tone(1550,.62,"sine",.07,65);tone(740,.8,"triangle",.055,110);tone(95,.7,"square",.035,42)},
  boss:()=>{tone(62,.95,"sawtooth",.075,35);tone(155,.8,"triangle",.055,48);tone(310,.45,"sine",.035,75)},
+ enemyKill:()=>{tone(760,.075,"triangle",.025,1180);tone(1180,.11,"sine",.022,520);tone(95,.08,"sine",.018,48)},
+ bossKill:()=>{tone(48,1.05,"sawtooth",.13,34);tone(92,.9,"sine",.12,38);tone(220,.72,"triangle",.085,880);tone(880,.8,"sawtooth",.065,1760);tone(1320,.55,"sine",.045,220)},
  hit:()=>{tone(115,.24,"square",.055,38);tone(240,.12,"sawtooth",.025,70)},
  revive:()=>{tone(110,.7,"sine",.055,880);tone(440,.55,"triangle",.05,1320);tone(880,.38,"sine",.035,1760)}
  };
@@ -98,24 +100,51 @@ function bgmNote(freq,when,duration,type="sawtooth",volume=.025,filterFreq=2200)
  g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(volume,when+.025);g.gain.setValueAtTime(volume,when+Math.max(.03,duration*.55));g.gain.exponentialRampToValueAtTime(.0001,when+duration);
  o.connect(f);f.connect(g);g.connect(bgmGain);o.start(when);o.stop(when+duration+.03);
 }
+function bgmPerc(kind,when){
+ if(!audioCtx||!bgmGain||!soundEnabled)return;
+ try{
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  if(kind==="kick"){
+   o.type="sine";o.frequency.setValueAtTime(125,when);o.frequency.exponentialRampToValueAtTime(42,when+.16);
+   g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(.22,when+.006);g.gain.exponentialRampToValueAtTime(.0001,when+.19);
+   o.connect(g);g.connect(bgmGain);o.start(when);o.stop(when+.2);
+  }else{
+   const length=Math.floor(audioCtx.sampleRate*(kind==="hat"?.045:.14)),buffer=audioCtx.createBuffer(1,length,audioCtx.sampleRate),data=buffer.getChannelData(0);
+   for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
+   const n=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),ng=audioCtx.createGain();
+   n.buffer=buffer;filter.type="highpass";filter.frequency.value=kind==="hat"?7500:1400;
+   ng.gain.setValueAtTime(kind==="hat"?.025:.075,when);ng.gain.exponentialRampToValueAtTime(.0001,when+(kind==="hat"?.045:.14));
+   n.connect(filter);filter.connect(ng);ng.connect(bgmGain);n.start(when);n.stop(when+(kind==="hat"?.05:.15));
+  }
+ }catch(e){}
+}
 function startBgm(){
  if(!soundEnabled||!audioCtx||bgmTimer)return;
- bgmGain=audioCtx.createGain();bgmGain.gain.value=.22;bgmGain.connect(audioCtx.destination);
- const roots=[110,82.41,98,73.42],lead=[440,523.25,659.25,587.33,523.25,392,440,493.88,659.25,783.99,659.25,587.33,523.25,493.88,440,392];
- const bass=[1,0,0,1,1,0,0,1,1,0,0,1,1,0,0,1];
- bgmStep=0;bgmNext=audioCtx.currentTime+.06;
+ bgmGain=audioCtx.createGain();bgmGain.gain.value=.28;bgmGain.connect(audioCtx.destination);
+ // Original cinematic arcade-flight score: orchestral-style pads, driving rock pulse and electronic arpeggios.
+ const roots=[110,98,82.41,92.5],lead=[440,523.25,659.25,587.33,493.88,587.33,698.46,659.25,440,523.25,783.99,698.46,659.25,587.33,493.88,440];
+ const bossLead=[440,659.25,783.99,880,783.99,659.25,587.33,783.99,987.77,880,783.99,659.25,587.33,659.25,783.99,987.77];
+ const chord=[1,1.25,1.5,2],bass=[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0];
+ bgmStep=0;bgmNext=audioCtx.currentTime+.08;
  bgmTimer=setInterval(()=>{
   if(!soundEnabled||!audioCtx||audioCtx.state!=="running")return;
-  const beat=.142;
-  while(bgmNext<audioCtx.currentTime+.22){
-   const bar=Math.floor(bgmStep/16)%4,step=bgmStep%16,root=roots[bar];
-   if(step%4===0){bgmNote(root*2,bgmNext,.48,"triangle",.035,500);bgmNote(root*3,bgmNext,.38,"sawtooth",.012,900)}
-   if(bass[step])bgmNote(root,bgmNext,.22,"sawtooth",.055,380);
-   if(step%2===0)bgmNote(lead[step],bgmNext,.16,"sawtooth",.018,2600);
-   if(step===0||step===8){bgmNote(48,bgmNext,.12,"sine",.08,150)}
+  const beat=.15;
+  while(bgmNext<audioCtx.currentTime+.24){
+   const bar=Math.floor(bgmStep/16)%4,step=bgmStep%16,root=roots[bar],isBoss=!!boss,melody=isBoss?bossLead:lead;
+   if(step===0){
+    chord.forEach((v,i)=>bgmNote(root*v,bgmNext,1.12,i===0?"triangle":"sawtooth",i===0?.027:.009, i===0?850:1500));
+    bgmNote(root*4,bgmNext,.75,"sine",.012,2200);
+   }
+   if(step%4===0)bgmNote(root*2,bgmNext,.36,"triangle",.038,650);
+   if(bass[step])bgmNote(root,bgmNext,.2,"sawtooth",isBoss?.075:.052,420);
+   if(step%2===0)bgmNote(melody[step],bgmNext,isBoss?.19:.23,isBoss?"sawtooth":"triangle",isBoss?.028:.018,isBoss?3200:2400);
+   if(isBoss&&step%4===2)bgmNote(melody[(step+5)%16]*2,bgmNext,.11,"square",.009,3600);
+   if(step%4===0)bgmPerc("kick",bgmNext);
+   if(step===4||step===12)bgmPerc("snare",bgmNext);
+   if(step%2===0)bgmPerc("hat",bgmNext);
    bgmNext+=beat;bgmStep++;
   }
- },35);
+ },30);
 }
 function stopBgm(){
  if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null}
@@ -222,9 +251,9 @@ function update(dt){frame++;player.invuln=Math.max(0,player.invuln-dt/16.7);if(!
  bullets.forEach(b=>{if(paused)return;if(b.homing){let e=b.target;if(!e||e.hp<=0){let pool=enemies.length?enemies:(boss?[boss]:[]);e=pool.length?pool.reduce((best,q)=>Math.hypot(q.x-b.x,q.y-b.y)<Math.hypot(best.x-b.x,best.y-b.y)?q:best):null;b.target=e}if(e){let a=Math.atan2(e.y-b.y,e.x-b.x),v=Math.hypot(b.vx,b.vy)||5;b.vx+=(Math.cos(a)*v-b.vx)*.075;b.vy+=(Math.sin(a)*v-b.vy)*.075}}b.x+=b.vx*dt/16.7;b.y+=b.vy*dt/16.7;b.life--});bullets=bullets.filter(b=>b.life>0&&b.y<H+30);
  enemies.forEach(e=>{if(!paused){e.y+=e.v*dt/16.7;e.x+=Math.sin(frame*.035+e.phase)*.7;e.fire-=dt/16.7;if(e.fire<=0&&e.y>20&&e.y<H*.78){let a=Math.atan2(player.y-e.y,player.x-e.x);enemyShots.push({x:e.x,y:e.y+14,vx:Math.cos(a)*2.15,vy:Math.max(2.1,Math.sin(a)*2.15),life:240});e.fire=145+Math.random()*95}}shots.forEach(s=>{if(Math.hypot(e.x-s.x,e.y-s.y)<e.r+5){e.hp-=s.d;s.y=-50;burst(e.x,e.y,'#ffb66d',3)}});bullets.forEach(b=>{if(Math.hypot(e.x-b.x,e.y-b.y)<e.r+7){e.hp-=b.d;b.life=0;burst(e.x,e.y,'#8eeaff',4)}});if(player.laser>0&&Math.abs(e.x-player.x)<38)e.hp-=.26*power.laser;if(player.shield>0&&Math.hypot(e.x-player.x,e.y-player.y)<100)e.hp-=.16*power.shield;orbs.forEach(o=>{let ox=player.x+Math.cos(o.a+frame*.035)*o.r,oy=player.y+Math.sin(o.a+frame*.035)*o.r;if(Math.hypot(e.x-ox,e.y-oy)<e.r+10)e.hp-=.12})});
  if(blackhole&&!paused){blackhole.life-=dt/16.7;enemies.forEach(e=>{let dx=blackhole.x-e.x,dy=blackhole.y-e.y,d=Math.hypot(dx,dy)||1;if(d<blackhole.r){let pull=(1-d/blackhole.r)*2.2;e.x+=dx/d*pull*9;e.y+=dy/d*pull*9;e.hp-=.35*blackhole.power;if(d<25&&e.r<22)e.hp=0}});if(blackhole.life<=0){enemies.forEach(e=>{if(Math.hypot(e.x-blackhole.x,e.y-blackhole.y)<blackhole.r*1.3)e.hp-=100*blackhole.power});burst(blackhole.x,blackhole.y,'#d5a2ff',160);blackhole=null;toast('黑洞内爆！')}} 
- if(boss&&!paused){boss.t+=dt/16.7;boss.y=Math.min(145,boss.y+.65*dt/16.7);boss.x=W/2+Math.sin(boss.t*.018)*W*.28;boss.fire-=dt/16.7;if(boss.fire<=0){for(let j=-2;j<=2;j++){let q=Math.PI/2+j*.22;enemyShots.push({x:boss.x,y:boss.y+35,vx:Math.cos(q)*3,vy:Math.sin(q)*3,life:190})}boss.fire=boss.phase===1?60:32}if(boss.hp<boss.max*.5&&boss.phase===1){boss.phase=2;toast('BOSS进入第二阶段！')}shots.forEach(q=>{if(Math.hypot(q.x-boss.x,q.y-boss.y)<boss.r){boss.hp-=q.d;q.y=-50}});bullets.forEach(q=>{if(Math.hypot(q.x-boss.x,q.y-boss.y)<boss.r+9){boss.hp-=q.d;q.life=0;burst(q.x,q.y,'#ffcf8a',8)}});if(blackhole&&Math.hypot(boss.x-blackhole.x,boss.y-blackhole.y)<blackhole.r)boss.hp-=.35*blackhole.power;if(boss.hp<=0){score+=500;kills++;bossKills++;xp+=xpNeed*2;dropLoot(boss.x,boss.y,true);burst(boss.x,boss.y,'#ffe29a',120);boss=null;toast('重型战舰击破 · 巨额奖励！')}} 
+ if(boss&&!paused){boss.t+=dt/16.7;boss.y=Math.min(145,boss.y+.65*dt/16.7);boss.x=W/2+Math.sin(boss.t*.018)*W*.28;boss.fire-=dt/16.7;if(boss.fire<=0){for(let j=-2;j<=2;j++){let q=Math.PI/2+j*.22;enemyShots.push({x:boss.x,y:boss.y+35,vx:Math.cos(q)*3,vy:Math.sin(q)*3,life:190})}boss.fire=boss.phase===1?60:32}if(boss.hp<boss.max*.5&&boss.phase===1){boss.phase=2;toast('BOSS进入第二阶段！')}shots.forEach(q=>{if(Math.hypot(q.x-boss.x,q.y-boss.y)<boss.r){boss.hp-=q.d;q.y=-50}});bullets.forEach(q=>{if(Math.hypot(q.x-boss.x,q.y-boss.y)<boss.r+9){boss.hp-=q.d;q.life=0;burst(q.x,q.y,'#ffcf8a',8)}});if(blackhole&&Math.hypot(boss.x-blackhole.x,boss.y-blackhole.y)<blackhole.r)boss.hp-=.35*blackhole.power;if(boss.hp<=0){score+=500;kills++;bossKills++;xp+=xpNeed*2;dropLoot(boss.x,boss.y,true);burst(boss.x,boss.y,'#ffe29a',120);sfx('bossKill');boss=null;toast('重型战舰击破 · 巨额奖励！')}} 
  enemyShots.forEach(q=>{if(paused)return;q.x+=q.vx*dt/16.7;q.y+=q.vy*dt/16.7;q.life--;if(blackhole){let dx=blackhole.x-q.x,dy=blackhole.y-q.y,d=Math.hypot(dx,dy)||1;if(d<blackhole.r){q.vx+=dx/d*.2;q.vy+=dy/d*.2}}if(barrier&&player.shield>0){for(let i=0;i<5;i++){let bx=player.x+(i-2)*27,by=player.y-72;if(Math.hypot(q.x-bx,q.y-by)<15){q.life=0;burst(bx,by,'#68f6ff',5);break}}}if(q.life>0&&Math.hypot(q.x-player.x,q.y-player.y)<player.r+6){q.life=0;takeDamage(9)}});enemyShots=enemyShots.filter(q=>q.life>0&&q.y<H+30);if(!paused)enemies.forEach(e=>{if(Math.hypot(e.x-player.x,e.y-player.y)<e.r+player.r)takeDamage(12)});
- enemies=enemies.filter(e=>{if(e.hp<=0){kills++;enemyKills++;score+=10;xp+=2+Math.floor(level/5);dropLoot(e.x,e.y);burst(e.x,e.y,e.color,18);if(xp>=xpNeed){xp-=xpNeed;level++;highestLevel=Math.max(highestLevel,level);xpNeed=Math.floor(xpNeed*1.22+4);upgrade()}return false}return e.y<H+45});
+ enemies=enemies.filter(e=>{if(e.hp<=0){kills++;enemyKills++;score+=10;xp+=2+Math.floor(level/5);dropLoot(e.x,e.y);burst(e.x,e.y,e.color,18);if(frame-lastKillSfxFrame>5){sfx('enemyKill');lastKillSfxFrame=frame}if(xp>=xpNeed){xp-=xpNeed;level++;highestLevel=Math.max(highestLevel,level);xpNeed=Math.floor(xpNeed*1.22+4);upgrade()}return false}return e.y<H+45});
  particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life--});particles=particles.filter(p=>p.life>0);
  drops.forEach(d=>{d.life--;let dx=player.x-d.x,dy=player.y-d.y,dist=Math.hypot(dx,dy)||1;if(dist<145){let pull=(1-dist/145)*5.5;d.x+=dx/dist*pull*dt/16.7;d.y+=dy/dist*pull*dt/16.7}else{d.y+=.45*dt/16.7}if(dist<25){collectDrop(d);d.life=0}});drops=drops.filter(d=>d.life>0&&d.y<H+40);
  if(frame%90===0){score+=1}
