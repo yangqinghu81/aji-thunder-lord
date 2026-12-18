@@ -204,12 +204,12 @@ function killMilestone(){if(kills===10||kills===100||kills===200)toast('🏆 击
 function burst(x,y,color,n=12){for(let i=0;i<n;i++){let a=Math.random()*6.28,s=1+Math.random()*5;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:25+Math.random()*20,color,r:1+Math.random()*3})}}
 function spawn(){
  ordinarySpawnCount++;
- let x=25+Math.random()*(W-50),r=15+Math.random()*9,scale=weaponDamageScale(),hp=player.damage*scale*(5.8+Math.min(12,level*.14)+Math.random()*1.8);
+ let x=25+Math.random()*(W-50),r=15+Math.random()*9,scale=weaponDamageScale(),hp=player.damage*scale*(21+Math.min(24,level*.42)+Math.random()*3);
  enemies.push({x,y:-35,r,hp,max:hp,v:1.0+Math.random()*.55+level*.012,phase:Math.random()*6,fire:82+Math.random()*65,color:Math.random()<.2?'#ff61bc':'#ff9b57',elite:false});
  if(ordinarySpawnCount%5===0&&level>=2&&enemies.filter(e=>e.elite).length<10)spawnEliteSquad(1,false);
 }
 function spawnEliteSquad(count=2,flank=false){
- const n=Math.max(1,Math.min(3,count)),side=Math.random()<.5?-1:1,scale=weaponDamageScale(),eliteHp=player.damage*scale*(19+Math.min(10,level*.12));
+ const n=Math.max(1,Math.min(3,count)),side=Math.random()<.5?-1:1,scale=weaponDamageScale(),eliteHp=player.damage*scale*(115+Math.min(110,level*1.8));
  for(let i=0;i<n;i++){
   const x=flank?(side<0?-28:W+28):(W*(i+1)/(n+1)+(Math.random()-.5)*34);
   const y=flank?95+i*64:-35-i*34,r=22+Math.random()*4;
@@ -218,7 +218,7 @@ function spawnEliteSquad(count=2,flank=false){
 }
 function spawnBoss(mini=false){
  if(boss)return;sfx('boss');
- const scale=weaponDamageScale(),hp=player.damage*scale*(mini?92:285);
+ const scale=weaponDamageScale(),hp=player.damage*scale*(mini?240:720);
  boss={x:W/2,y:-90,hp,max:hp,t:0,fire:mini?42:48,phase:1,r:mini?39:62,mini};
  spawnEliteSquad(2,false);
  toast(mini?'警报：精英指挥舰来袭！护航编队出现！':'警报：重型战列舰来袭！敌方精英护航编队进入战场！');
@@ -287,7 +287,7 @@ function useSkill(s){
  if(!instant)cool[s]=Math.max(100,cd*(1-Math.min(.65,(power[s]-1)*.035)));
  if(s==='laser'){player.laser=180;skillFx.laser=95;startSkillDrone('laser');toast('天罚激光 · 三秒星轨裁决！')}
  if(s==='shield'){player.shield=210;barrier=null;const cx=player.x,cy=player.y;lightningFields.push({x:cx,y:cy,life:210,max:210,orbs:Array.from({length:5},(_,i)=>({x:cx+(i-2)*46,y:cy-82}))});skillFx.shield=100;toast('雷电领域 · 五枚雷霆能量球列阵！')}
- if(s==='missile'){let count=Math.min(110,Math.round(40+power.missile*7.5)),smallCount=Math.floor(count*10/11),largeCount=count-smallCount,all=[...Array(smallCount)].map(()=>({large:false})),big=[...Array(largeCount)].map(()=>({large:true}));all.splice(Math.floor(all.length*.5),0,...big);let span=Math.min(W*1.05,720),speed=6.2+power.missile*.12,targetPool=enemies.filter(q=>q.hp>0);if(boss&&boss.hp>0)targetPool.push(boss);targetPool.sort((a,b)=>a.x-b.x);all.forEach((v,i)=>{let t=all.length===1?0:i/(all.length-1)-.5,side=t*span,target=targetPool.length?targetPool[i%targetPool.length]:null,a=-Math.PI/2+t*.38+(Math.random()-.5)*.10,v0=speed*(v.large?1.12:1)*(0.92+Math.random()*.16);bullets.push({x:player.x+side,y:player.y-24,vx:Math.cos(a)*v0,vy:Math.sin(a)*v0,d:((v.large?72:42)+power.missile*7)*weaponDamageScale(),life:420,launchDelay:i*3.2,missile:true,sword:true,swordLarge:v.large,angle:a,homing:!v.large,target,pierce:v.large?999:0,hit:[],hitBoss:false})});skillFx.missile=125;burst(player.x,player.y-24,'#b9faff',28);toast('万剑归宗 · 万剑如暴雨倾落！')}
+ if(s==='missile'){let count=Math.min(110,Math.round(40+power.missile*7.5)),smallCount=Math.floor(count*10/11),largeCount=count-smallCount,all=[...Array(smallCount)].map(()=>({large:false})),big=[...Array(largeCount)].map(()=>({large:true}));all.splice(Math.floor(all.length*.5),0,...big);let span=Math.min(W*1.05,720),speed=6.2+power.missile*.12,targetPool=enemies.filter(q=>q.hp>0);if(boss&&boss.hp>0)targetPool.push(boss);targetPool.sort((a,b)=>a.x-b.x);all.forEach((v,i)=>{let t=all.length===1?0:i/(all.length-1)-.5,side=t*span,target=targetPool.length?targetPool[i%targetPool.length]:null,a=-Math.PI/2+t*.92+(Math.random()-.5)*.12,v0=speed*(v.large?1.12:1)*(0.92+Math.random()*.16);bullets.push({x:player.x+(Math.random()-.5)*5,y:player.y-24,vx:Math.cos(a)*v0,vy:Math.sin(a)*v0,d:((v.large?72:42)+power.missile*7)*weaponDamageScale(),life:420,launchDelay:i*3.2,missile:true,sword:true,swordLarge:v.large,angle:a,homing:false,target,pierce:v.large?999:0,hit:[],hitBoss:false})});skillFx.missile=125;burst(player.x,player.y-24,'#b9faff',28);toast('万剑归宗 · 万剑如暴雨倾落！')}
  if(s==='blackhole'){skillFx.blackhole=240;blackhole={x:player.x,y:Math.max(110,player.y-190),life:240,r:215,power:power.blackhole};burst(player.x,player.y-130,'#9a6bff',120);toast('黑洞吞噬 · 时空坍缩！')}
  if(s==='time'){paused=true;stopBgm();stopSkillDrone('time');timeDrone=null;timeLeft=240+power.time*18;skillFx.time=timeLeft;$('timeintro').style.display='block';$('timefx').style.display='block';toast('时间暂停！')}
  if(s==='nova'){skillFx.nova=130;enemies.forEach(e=>{e.hp=0;burst(e.x,e.y,'#fff2a1',18)});enemyShots=[];bullets=[];if(boss)boss.hp-=300*power.nova*weaponDamageScale();for(let i=0;i<90;i++)burst(Math.random()*W,Math.random()*H*.82,i%3?'#fff2a1':'#b58aff',10);toast('创世神罚 · 终焉降临！')}
