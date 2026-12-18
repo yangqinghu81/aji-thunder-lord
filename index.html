@@ -63,7 +63,7 @@ h1{margin:0 0 8px;font-size:27px;color:#9beeff}p{color:#bfd7f5;font-size:14px;li
 <script>
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W,H,dpr,playing=false,last=0,frame=0,level=1,xp=0,xpNeed=18,kills=0,score=0,coins=0,energyCores=0,paused=false,timeLeft=0,battleStart=0,enemyKills=0,bossKills=0,highestLevel=1,reviveUsed=false,skillPoints=0,skillMenuOpen=false;const skillUses={laser:0,shield:0,missile:0,blackhole:0,time:0,nova:0};
-const player={x:0,y:0,r:13,speed:6.2,damage:1,fire:0,shield:0,laser:0,invuln:0,hp:100,maxHp:100,defense:0};let barrier=null;let gunExtra=0,gunSpeed=0,gunRate=0,gunRows=1,wingCannon=0,wingMissile=0,wingGunTimer=0,wingMissileTimer=0,shipTier=0;
+const player={x:0,y:0,r:13,speed:6.2,damage:1,fire:0,shield:0,laser:0,invuln:0,hp:100,maxHp:100,defense:0};let barrier=null;let gunExtra=0,gunSpeed=0,gunRate=0,gunRows=1,wingCannon=1,wingMissile=1,wingGunTimer=0,wingMissileTimer=0,shipTier=0;
 let enemies=[],bullets=[],shots=[],particles=[],absorbFx=[],orbs=[],floaters=[],drops=[],enemyShots=[],boss=null,blackhole=null,cool={laser:0,shield:0,missile:0,blackhole:0,time:0,nova:0},power={laser:1,shield:1,missile:1,blackhole:1,time:1,nova:1},skillLevels={laser:1,shield:1,missile:1,blackhole:1,time:1,nova:1};
 const skillFx={laser:0,shield:0,missile:0,blackhole:0,time:0,nova:0};const keys={},joy={x:0,y:0},skillNames={laser:'天罚激光',shield:'绝对领域',missile:'万箭归宗',blackhole:'黑洞吞噬',time:'时间静止',nova:'创世神罚'};
 const $=id=>document.getElementById(id);
@@ -218,26 +218,26 @@ function collectDrop(d){
  else if(d.type==='core'){energyCores+=d.value;toast('终极能量豆 +'+d.value)}else{cool.time=Math.max(0,cool.time-d.value*60);cool.nova=Math.max(0,cool.nova-d.value*60);toast('冷却补给！大招冷却 -'+d.value+' 秒')}
  burst(d.x,d.y,d.type==='coin'?'#ffe58a':d.type==='score'?'#69f4ff':d.type==='cool'?'#7dffb0':'#c99aff',18);
 }
-function fire(){if(player.fire>0)return;if(frame-lastShotSound>8){sfx('shot');lastShotSound=frame}let interval=Math.max(3,(13-level*.13)*Math.pow(.84,gunRate));player.fire=interval;let count=2+gunExtra;for(let row=0;row<gunRows;row++)for(let i=0;i<count;i++){let spread=(i-(count-1)/2)*6+(row-(gunRows-1)/2)*3;shots.push({x:player.x+spread,y:player.y-19+row*5,v:10+level*.035+gunSpeed,d:player.damage,r:3})}}
+function fire(){if(player.fire>0)return;if(frame-lastShotSound>8){sfx('shot');lastShotSound=frame}let interval=Math.max(3,(13-level*.13)*Math.pow(.84,gunRate));player.fire=interval;let count=2+gunExtra;for(let row=0;row<gunRows;row++)for(let i=0;i<count;i++){let spread=(i-(count-1)/2)*Math.min(10,6+gunExtra*.55)+(row-(gunRows-1)/2)*5;shots.push({x:player.x+spread,y:player.y-19+row*5,v:10+level*.035+gunSpeed,d:player.damage,r:3})}}
 function fireWingWeapons(step){
  if(wingCannon>0){
   wingGunTimer-=step;
   if(wingGunTimer<=0){
    wingGunTimer=43;
-   const mounts=Math.min(4,1+Math.floor((wingCannon-1)/2));for(const side of [-1,1])for(let m=0;m<mounts;m++){const lane=(m-(mounts-1)/2)*9;shots.push({x:player.x+side*(27+lane),y:player.y+3,v:13.4+gunSpeed*.35,d:player.damage*(.52+wingCannon*.055),r:4,pierce:3+wingCannon,hit:[],wing:true})}
+   const mounts=Math.min(4,1+Math.floor((wingCannon-1)/2));for(const side of [-1,1])for(let m=0;m<mounts;m++){const lane=(m-(mounts-1)/2)*9;shots.push({x:player.x+side*(27+lane),y:player.y+3,v:13.4+gunSpeed*.35,d:player.damage*(.72+wingCannon*.10),r:4,pierce:3+wingCannon,hit:[],wing:true})}
   }
  }
  if(wingMissile>0){
   wingMissileTimer-=step;
   if(wingMissileTimer<=0){
-   wingMissileTimer=112;
+   wingMissileTimer=88;
    const targets=enemies.filter(e=>e.hp>0);if(boss)targets.push(boss);
    const mounts=Math.min(4,1+Math.floor((wingMissile-1)/2));for(const side of [-1,1])for(let m=0;m<mounts;m++){
     const target=targets.length?targets.reduce((best,q)=>Math.hypot(q.x-player.x,q.y-player.y)<Math.hypot(best.x-player.x,best.y-player.y)?q:best):null;
     const lane=(m-(mounts-1)/2)*10,sx=player.x+side*(25+lane);
     const angle=target?Math.atan2(target.y-(player.y-2),target.x-sx):-Math.PI/2;
     const speed=8.35+Math.min(wingMissile,5)*.12;
-    bullets.push({x:sx,y:player.y-2,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,d:22+wingMissile*5,life:210,homing:true,target,missile:true,wingMissile:true,blast:39+Math.min(wingMissile,5)*2});
+    bullets.push({x:sx,y:player.y-2,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,d:Math.max(28,player.damage*(4.5+wingMissile*.75)),life:210,homing:true,target,missile:true,wingMissile:true,blast:39+Math.min(wingMissile,5)*2});
    }
    if(soundEnabled)missileLaunchSfx();
   }
@@ -308,12 +308,12 @@ function autoUpgrade(){
  player.maxHp+=4;player.hp=Math.min(player.maxHp,player.hp+4);
  let reward='';
  switch(level%6){
-  case 1: player.damage*=1.12;reward='主炮伤害提升';break;
-  case 2: gunRows=Math.min(4,gunRows+1);reward='主炮弹幕增加一排';break;
-  case 3: gunSpeed+=.55;reward='主炮弹速提升';break;
-  case 4: wingCannon=Math.min(wingCannon+1,8);reward=wingCannon===1?'解锁双翼穿甲炮':'穿甲炮增加挂载';break;
-  case 5: wingMissile=Math.min(wingMissile+1,8);reward=wingMissile===1?'解锁双翼追踪导弹':'追踪导弹增加挂载';break;
-  case 0: gunRate++;player.defense+=1;player.speed=Math.min(10,player.speed*1.025);reward='主炮射速提升 · 装甲强化';break;
+  case 1: player.damage*=1.20;reward='主炮伤害大幅提升';break;
+  case 2: gunExtra=Math.min(8,gunExtra+1);reward='主炮增加一发 · 扇形弹幕扩展';break;
+  case 3: gunRows=Math.min(5,gunRows+2);reward='主炮弹幕增加两排';break;
+  case 4: wingCannon=Math.min(wingCannon+1,8);reward='双翼穿甲弹强化 · 挂载与穿透提升';break;
+  case 5: wingMissile=Math.min(wingMissile+1,8);reward='双翼追踪导弹强化 · 齐射与爆炸提升';break;
+  case 0: gunRate++;gunSpeed+=.25;player.defense+=1;player.speed=Math.min(10,player.speed*1.025);reward='主炮射速与弹速提升 · 装甲强化';break;
  }
  shipTier=Math.max(shipTier,Math.floor(level/3));
  if(level===20){player.damage*=1.35;shipTier=Math.max(shipTier,7);toast('阿九 · 雷霆主宰形态进化！技能点 +1')}
