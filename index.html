@@ -127,7 +127,7 @@ function sfx(name){
  shield:()=>{tone(95,.6,"sine",.08,35);tone(240,.7,"triangle",.05,1450);tone(980,.48,"sawtooth",.025,180)},
  missile:()=>{tone(95,.28,"sine",.045,42);tone(520,.2,"triangle",.028,1100);},
  blackhole:()=>{tone(760,.85,"sine",.055,38);tone(120,.72,"sawtooth",.07,32);tone(420,.55,"triangle",.04,65)},
- time:()=>{tone(1320,.48,"sine",.055,330);tone(660,.72,"triangle",.06,82);tone(110,.55,"sawtooth",.035,45)},
+ time:()=>{tone(1480,.16,"sine",.075,920);tone(920,.42,"triangle",.085,180);tone(180,.72,"sawtooth",.07,42);tone(58,.82,"sine",.09,28)},
  nova:()=>{tone(48,.95,"sawtooth",.095,1450);tone(1550,.62,"sine",.07,65);tone(740,.8,"triangle",.055,110);tone(95,.7,"square",.035,42)},
  absorb:()=>{tone(1450,.13,"sine",.035,360);tone(620,.22,"triangle",.045,90);tone(80,.25,"sine",.05,42)},
  boss:()=>{tone(62,.95,"sawtooth",.075,35);tone(155,.8,"triangle",.055,48);tone(310,.45,"sine",.035,75)},
@@ -257,7 +257,7 @@ function useSkill(s){
  if(s==='shield'){player.shield=260+power.shield*35;barrier={life:player.shield};skillFx.shield=100;toast('绝对领域 · 五重壁垒展开！')}
  if(s==='missile'){let count=Math.min(110,Math.round(40+power.missile*7.5)),smallCount=Math.floor(count*10/11),largeCount=count-smallCount,all=[...Array(smallCount)].map(()=>({large:false})),big=[...Array(largeCount)].map(()=>({large:true}));all.splice(Math.floor(all.length*.5),0,...big);let span=Math.min(W*.9,520),speed=26+power.missile*1.25,targetPool=enemies.filter(q=>q.hp>0);if(boss&&boss.hp>0)targetPool.push(boss);targetPool.sort((a,b)=>a.x-b.x);all.forEach((v,i)=>{let t=all.length===1?0:i/(all.length-1)-.5,side=t*span,target=targetPool.length?targetPool[i%targetPool.length]:null,a=v.large?-Math.PI/2:(target?Math.atan2(target.y-(player.y-24),target.x-(player.x+side)):-Math.PI/2),v0=speed*(v.large?1.12:1);bullets.push({x:player.x+side,y:player.y-24,vx:Math.cos(a)*v0,vy:Math.sin(a)*v0,d:((v.large?54:32)+power.missile*6)*weaponDamageScale(),life:260,missile:true,sword:true,swordLarge:v.large,angle:a,homing:false,target,pierce:v.large?999:0,hit:[],hitBoss:false})});skillFx.missile=70;burst(player.x,player.y-24,'#b9faff',28);toast('万剑归宗 · 定向万剑齐射！')}
  if(s==='blackhole'){skillFx.blackhole=240;blackhole={x:player.x,y:Math.max(110,player.y-190),life:240,r:215,power:power.blackhole};burst(player.x,player.y-130,'#9a6bff',120);toast('黑洞吞噬 · 时空坍缩！')}
- if(s==='time'){paused=true;stopBgm();stopSkillDrone('time');timeDrone=null;timeLeft=240+power.time*18;skillFx.time=timeLeft;zaWarudoAudio.loop=false;if(soundEnabled){try{zaWarudoAudio.pause();zaWarudoAudio.currentTime=0;const voicePlay=zaWarudoAudio.play();if(voicePlay&&voicePlay.catch)voicePlay.catch(()=>{});}catch(e){}}$('timeintro').style.display='block';$('timefx').style.display='block';toast('时间暂停！')}
+ if(s==='time'){paused=true;stopBgm();stopSkillDrone('time');timeDrone=null;timeLeft=240+power.time*18;skillFx.time=timeLeft;$('timeintro').style.display='block';$('timefx').style.display='block';toast('时间暂停！')}
  if(s==='nova'){skillFx.nova=130;enemies.forEach(e=>{e.hp=0;burst(e.x,e.y,'#fff2a1',18)});enemyShots=[];bullets=[];if(boss)boss.hp-=300*power.nova*weaponDamageScale();for(let i=0;i<90;i++)burst(Math.random()*W,Math.random()*H*.82,i%3?'#fff2a1':'#b58aff',10);toast('创世神罚 · 终焉降临！')}
  }
 let lastTouchSkillAt=0;
