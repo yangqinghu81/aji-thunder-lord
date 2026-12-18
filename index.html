@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#070b1c"><title>阿九：雷霆主宰</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050816;color:#eaf6ff;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;touch-action:none}
-#game{position:fixed;inset:0;width:100%;height:100%;display:block;background:radial-gradient(ellipse at 50% 70%,#13264b 0,#080e25 45%,#030611 100%)}
+#soundbtn{position:fixed;z-index:4;right:12px;top:max(76px,calc(env(safe-area-inset-top) + 68px));border:1px solid #67dfff88;border-radius:10px;background:#102b4ddd;color:#dffaff;padding:7px 10px;font-size:11px;font-weight:800;touch-action:manipulation}#game{position:fixed;inset:0;width:100%;height:100%;display:block;background:radial-gradient(ellipse at 50% 70%,#13264b 0,#080e25 45%,#030611 100%)}
 .hud{position:fixed;z-index:2;left:12px;right:12px;top:max(10px,env(safe-area-inset-top));pointer-events:none;text-shadow:0 2px 8px #000}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.brand{font-weight:900;letter-spacing:1px;font-size:18px;color:#8eeaff}.stats{font-size:12px;text-align:right;line-height:1.65;color:#d8e8ff}
 .bar{height:7px;background:#263656;border-radius:8px;overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#00d9ff,#b7fbff);box-shadow:0 0 12px #00d9ff}.healthrow{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:10px;color:#ffc1ce}.healthbar{height:7px;flex:1;max-width:220px;background:#402333;border-radius:8px;overflow:hidden}.healthbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff416d,#ffb1c2);box-shadow:0 0 10px #ff416d}
@@ -39,7 +39,7 @@ h1{margin:0 0 8px;font-size:27px;color:#9beeff}p{color:#bfd7f5;font-size:14px;li
 </style></head>
 <body>
 <canvas id="game"></canvas>
-<div class="hud"><div class="top"><div><div class="brand">⚡ 阿九：雷霆主宰</div><div style="font-size:11px;color:#9cb9db">无尽战场 · 超限进化</div></div><div class="stats"><div id="stats">LV.1　击破 0　击杀 0</div><div id="xptext">能量 0 / 10</div></div></div><div class="bar"><i id="xpbar"></i></div><div class="healthrow"><span id="healthtext">生命 100 / 100</span><div class="healthbar"><i id="healthbar"></i></div><span id="deftext">防御 0</span></div></div>
+<button id="soundbtn" type="button" aria-label="切换声音">🔊 声音开</button><div class="hud"><div class="top"><div><div class="brand">⚡ 阿九：雷霆主宰</div><div style="font-size:11px;color:#9cb9db">无尽战场 · 超限进化</div></div><div class="stats"><div id="stats">LV.1　击破 0　击杀 0</div><div id="xptext">能量 0 / 10</div></div></div><div class="bar"><i id="xpbar"></i></div><div class="healthrow"><span id="healthtext">生命 100 / 100</span><div class="healthbar"><i id="healthbar"></i></div><span id="deftext">防御 0</span></div></div>
 <div id="toast"></div><div id="timefx"><div class="clockring"></div><div id="timeintro">时间暂停</div></div>
 <div class="bottom">
  <div id="joystick"><div id="knob"></div></div>
@@ -61,15 +61,40 @@ const player={x:0,y:0,r:13,speed:6.2,damage:1,fire:0,shield:0,laser:0,invuln:0,h
 let enemies=[],bullets=[],shots=[],particles=[],orbs=[],floaters=[],enemyShots=[],boss=null,blackhole=null,cool={laser:0,shield:0,missile:0,blackhole:0,time:0,nova:0},power={laser:1,shield:1,missile:1,blackhole:1,time:1,nova:1};
 const skillFx={laser:0,shield:0,missile:0,blackhole:0,time:0,nova:0};const keys={},joy={x:0,y:0},skillNames={laser:'天罚激光',shield:'绝对领域',missile:'万箭归宗',blackhole:'黑洞吞噬',time:'时间静止',nova:'创世神罚'};
 const $=id=>document.getElementById(id);
+let audioCtx=null,soundEnabled=true,lastShotSound=0;
+function unlockAudio(){
+ try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;if(!audioCtx)audioCtx=new AC();if(audioCtx.state==="suspended")audioCtx.resume();return true}catch(e){console.warn("音频初始化失败",e);return false}
+}
+function tone(freq=440,duration=.12,type="sine",volume=.035,endFreq=null){
+ if(!soundEnabled||!audioCtx||audioCtx.state!=="running")return;
+ try{const now=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(Math.max(30,freq),now);if(endFreq)o.frequency.exponentialRampToValueAtTime(Math.max(30,endFreq),now+duration);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),now+.012);g.gain.exponentialRampToValueAtTime(.0001,now+duration);o.connect(g);g.connect(audioCtx.destination);o.start(now);o.stop(now+duration+.025)}catch(e){}
+}
+function sfx(name){
+ if(!soundEnabled)return;
+ const sounds={
+ shot:()=>tone(680,.045,"square",.012,390),
+ laser:()=>{tone(170,.42,"sawtooth",.065,1150);tone(520,.32,"sine",.035,180)},
+ shield:()=>{tone(260,.3,"sine",.05,760);tone(780,.22,"triangle",.035,420)},
+ missile:()=>{tone(120,.28,"sawtooth",.055,620);tone(880,.16,"square",.025,260)},
+ blackhole:()=>{tone(520,.7,"sine",.06,55);tone(95,.55,"triangle",.04,38)},
+ time:()=>{tone(880,.5,"sine",.05,220);tone(440,.65,"triangle",.04,110)},
+ nova:()=>{tone(75,.85,"sawtooth",.08,1250);tone(1250,.5,"sine",.045,90)},
+ boss:()=>{tone(95,.8,"sawtooth",.06,48);tone(190,.65,"triangle",.04,65)},
+ hit:()=>tone(150,.18,"square",.04,55),
+ revive:()=>{tone(180,.55,"sine",.05,720);tone(720,.4,"triangle",.04,1080)}
+ };
+ if(sounds[name])sounds[name]();
+}
+
 function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);if(!player.x){player.x=W/2;player.y=H*.78}}
 addEventListener('resize',resize);resize();
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;setTimeout(()=>$('toast').style.opacity=0,850)}
 function burst(x,y,color,n=12){for(let i=0;i<n;i++){let a=Math.random()*6.28,s=1+Math.random()*5;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:25+Math.random()*20,color,r:1+Math.random()*3})}}
 function spawn(){let x=25+Math.random()*(W-50),r=12+Math.random()*13;enemies.push({x,y:-35,r,hp:2+level*.35+Math.random()*2,max:2+level*.35,v:1+Math.random()*1.2+level*.025,phase:Math.random()*6,color:Math.random()<.2?'#ff61bc':'#ff9b57'})}
-function spawnBoss(){if(boss)return;boss={x:W/2,y:-90,hp:320+level*35,max:320+level*35,t:0,fire:55,phase:1,r:58};toast('警报：重型战舰来袭！')}
+function spawnBoss(){if(boss)return;sfx('boss');boss={x:W/2,y:-90,hp:320+level*35,max:320+level*35,t:0,fire:55,phase:1,r:58};toast('警报：重型战舰来袭！')}
 function addOrb(){for(let i=0;i<5;i++)orbs.push({a:i*Math.PI*2/5,r:38})}
-function fire(){if(player.fire>0)return;player.fire= Math.max(5,13-level*.13);shots.push({x:player.x-6,y:player.y-16,v:9+level*.04,d:player.damage});shots.push({x:player.x+6,y:player.y-16,v:9+level*.04,d:player.damage})}
-function useSkill(s){if(!playing||cool[s]>0)return;skillUses[s]=(skillUses[s]||0)+1;let cd={laser:360,shield:480,missile:420,blackhole:600,time:1080,nova:1320}[s];cool[s]=Math.max(100,cd*(1-Math.min(.65,(power[s]-1)*.035)));
+function fire(){if(player.fire>0)return; if(frame-lastShotSound>8){sfx('shot');lastShotSound=frame}player.fire= Math.max(5,13-level*.13);shots.push({x:player.x-6,y:player.y-16,v:9+level*.04,d:player.damage});shots.push({x:player.x+6,y:player.y-16,v:9+level*.04,d:player.damage})}
+function useSkill(s){if(!playing||cool[s]>0)return;unlockAudio();sfx(s);skillUses[s]=(skillUses[s]||0)+1;let cd={laser:360,shield:480,missile:420,blackhole:600,time:1080,nova:1320}[s];cool[s]=Math.max(100,cd*(1-Math.min(.65,(power[s]-1)*.035)));
  if(s==='laser'){player.laser=150+power.laser*28;skillFx.laser=95;toast('天罚激光 · 星轨贯穿裁决！')}
  if(s==='shield'){player.shield=260+power.shield*35;barrier={life:player.shield};skillFx.shield=100;toast('绝对领域 · 五重壁垒展开！')}
  if(s==='missile'){let count=20+power.missile*5;let targets=[...enemies].sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y));for(let i=0;i<count;i++){let target=targets.length?targets[i%targets.length]:(boss||null),a=i/count*Math.PI*2;bullets.push({x:player.x,y:player.y,vx:Math.cos(a)*2.8,vy:-4.8-Math.sin(a)*2,d:18+power.missile*4,life:180,homing:true,target,trail:[]})}skillFx.missile=100;toast('万箭归宗！全弹追猎！')}
@@ -77,8 +102,9 @@ function useSkill(s){if(!playing||cool[s]>0)return;skillUses[s]=(skillUses[s]||0
  if(s==='time'){paused=true;timeLeft=240;skillFx.time=240;$('timeintro').style.display='block';$('timefx').style.display='block';toast('时间暂停！')}
  if(s==='nova'){skillFx.nova=130;enemies.forEach(e=>{e.hp=0;burst(e.x,e.y,'#fff2a1',18)});enemyShots=[];bullets=[];if(boss)boss.hp-=300*power.nova;for(let i=0;i<90;i++)burst(Math.random()*W,Math.random()*H*.82,i%3?'#fff2a1':'#b58aff',10);toast('创世神罚 · 终焉降临！')}
  }
-document.querySelectorAll('.skill').forEach(b=>{b.addEventListener('click',e=>{e.preventDefault();useSkill(b.dataset.s)});b.addEventListener('dblclick',e=>e.preventDefault())});function revivePlayer(){if(reviveUsed||playing)return;reviveUsed=true;player.hp=Math.max(1,Math.ceil(player.maxHp/3));Object.keys(cool).forEach(k=>cool[k]=600);player.invuln=180;paused=false;$("timefx").style.display="none";$("timeintro").style.display="none";$("revive").style.display="none";playing=true;last=performance.now();burst(player.x,player.y,"#7df7ff",90);toast("阿九复苏！全技能冷却 10 秒");requestAnimationFrame(loop)}$("revivebtn").addEventListener("click",revivePlayer);
-function startGame(e){if(e)e.preventDefault();if(playing)return;try{$('booterror').textContent='';if(!ctx)throw new Error('Canvas 2D 不可用');$('start').style.display='none';playing=true;last=performance.now();battleStart=last;if(!orbs.length)addOrb();toast('战斗开始！');requestAnimationFrame(loop)}catch(err){playing=false;$('start').style.display='flex';$('booterror').textContent='启动失败：'+(err&&err.message?err.message:String(err));console.error(err)}} 
+document.querySelectorAll('.skill').forEach(b=>{b.addEventListener('click',e=>{e.preventDefault();useSkill(b.dataset.s)});b.addEventListener('dblclick',e=>e.preventDefault())});function revivePlayer(){if(reviveUsed||playing)return;reviveUsed=true;player.hp=Math.max(1,Math.ceil(player.maxHp/3));Object.keys(cool).forEach(k=>cool[k]=600);player.invuln=180;paused=false;$("timefx").style.display="none";$("timeintro").style.display="none";$("revive").style.display="none";playing=true;last=performance.now();burst(player.x,player.y,"#7df7ff",90);sfx("revive");toast("阿九复苏！全技能冷却 10 秒");requestAnimationFrame(loop)}$("revivebtn").addEventListener("click",revivePlayer);
+function startGame(e){if(e)e.preventDefault();unlockAudio();if(playing)return;try{$('booterror').textContent='';if(!ctx)throw new Error('Canvas 2D 不可用');$('start').style.display='none';playing=true;last=performance.now();battleStart=last;if(!orbs.length)addOrb();sfx('revive');toast('战斗开始！');requestAnimationFrame(loop)}catch(err){playing=false;$('start').style.display='flex';$('booterror').textContent='启动失败：'+(err&&err.message?err.message:String(err));console.error(err)}} 
+const soundBtn=$("soundbtn");soundBtn.addEventListener("click",()=>{soundEnabled=!soundEnabled;soundBtn.textContent=soundEnabled?"🔊 声音开":"🔇 声音关";if(soundEnabled){unlockAudio();sfx("revive")}});
 $('startbtn').addEventListener('click',startGame);$('startbtn').addEventListener('pointerup',startGame);
 window.addEventListener('error',e=>{if($('booterror')){$('booterror').textContent='游戏脚本错误：'+(e.message||'未知错误');$('start').style.display='flex';playing=false}console.error(e.error||e.message)});
 
@@ -96,7 +122,7 @@ function upgrade(){
  burst(player.x,player.y,'#b8faff',38);
 }
 function showBattleReport(){const elapsed=Math.max(0,Math.floor((performance.now()-battleStart)/1000)),mm=String(Math.floor(elapsed/60)).padStart(2,"0"),ss=String(elapsed%60).padStart(2,"0");$("report-time").textContent=mm+":"+ss;$("report-level").textContent="LV."+highestLevel;$("report-enemies").textContent=enemyKills;$("report-bosses").textContent=bossKills;$("report-kills").textContent=kills;$("report-score").textContent=score;$("report-subtitle").textContent="本次横扫结束 · 阿九仍可再次出击";$("report-skills").innerHTML=Object.entries(skillNames).map(([k,n])=>'<div>'+n+'<b>'+(skillUses[k]||0)+' 次</b></div>').join("");$("defeat").style.display="flex"}
-function takeDamage(amount){if(player.invuln>0||!playing)return;let actual=Math.max(1,amount-player.defense*.65);player.hp=Math.max(0,player.hp-actual);player.invuln=42;burst(player.x,player.y,"#ff6688",12);if(player.hp<=0){playing=false;if(!reviveUsed){$("revive").style.display="flex";toast("战机失能 · 紧急复苏待命")}else{showBattleReport()}}}
+function takeDamage(amount){if(player.invuln>0||!playing)return;let actual=Math.max(1,amount-player.defense*.65);player.hp=Math.max(0,player.hp-actual);player.invuln=42;burst(player.x,player.y,"#ff6688",12);sfx("hit");if(player.hp<=0){playing=false;if(!reviveUsed){$("revive").style.display="flex";toast("战机失能 · 紧急复苏待命")}else{showBattleReport()}}}
 function update(dt){frame++;player.invuln=Math.max(0,player.invuln-dt/16.7);if(!paused&&frame%48===0)spawn();if(!paused&&level>=5&&frame%1800===0&&!boss)spawnBoss();if(player.fire>0)player.fire-=dt/16.7;fire();
  let dx=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0)+joy.x,dy=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)+joy.y;let l=Math.hypot(dx,dy)||1;player.x=Math.max(20,Math.min(W-20,player.x+dx/l*player.speed*dt/16.7));player.y=Math.max(H*.35,Math.min(H-130,player.y+dy/l*player.speed*dt/16.7));
  Object.keys(cool).forEach(k=>cool[k]=Math.max(0,cool[k]-dt/16.7));Object.keys(skillFx).forEach(k=>skillFx[k]=Math.max(0,skillFx[k]-dt/16.7));if(paused){timeLeft-=dt/16.7;if(timeLeft<=0){paused=false;$('timefx').style.display='none';$('timeintro').style.display='none'}}player.shield=Math.max(0,player.shield-dt/16.7);if(barrier){barrier.life=player.shield;if(player.shield<=0)barrier=null}player.laser=Math.max(0,player.laser-dt/16.7);
