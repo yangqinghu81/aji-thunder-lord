@@ -521,7 +521,7 @@ function updateSpecialEnemyAI(dt){
    for(let j=0;j<enemies.length;j++){const ally=enemies[j];if(ally!==e&&ally.hp>0&&Math.hypot(ally.x-e.x,ally.y-e.y)<145)ally.hp=Math.min(ally.max,ally.hp+ally.max*.035)}
    e.fire=95;
   }else if(e.kind==='shield'&&e.fire<=0){e.shieldPulse=42;e.fire=120}
-  if(e.kind==='bomber'&&e.fire<=0&&e.y>35&&e.y<H*.72){enemyShots.push({x:e.x,y:e.y+12,vx:(player.x-e.x)*.006,vy:1.15,life:130,bomb:true,fuse:85,radius:62});e.fire=88}
+  if((e.kind==='bomber'||e.kind==='crescent')&&e.fire<=0&&e.y>35&&e.y<H*.72){enemyShots.push({x:e.x,y:e.y+12,vx:(player.x-e.x)*.006,vy:1.15,life:130,bomb:true,fuse:e.kind==='crescent'?72:85,radius:e.kind==='crescent'?48:62});e.fire=e.kind==='crescent'?76:88}
   if(e.kind==='sniper'&&e.fire<=0&&e.y>25&&e.y<H*.68){const a=Math.atan2(player.y-e.y,player.x-e.x);enemyShots.push({x:e.x,y:e.y+10,vx:Math.cos(a)*5.2,vy:Math.sin(a)*5.2,life:180,sniper:true});e.fire=155}
  }
 }
