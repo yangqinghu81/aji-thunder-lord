@@ -4,14 +4,14 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#070b1c"><title>阿九：雷霆主宰</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050816;color:#eaf6ff;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;touch-action:none}
+*{box-sizing:border-box}html,body{touch-action:none;-webkit-user-select:none;user-select:none;margin:0;width:100%;height:100%;overflow:hidden;background:#050816;color:#eaf6ff;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;touch-action:none}
 #soundbtn{position:fixed;z-index:4;right:12px;top:max(76px,calc(env(safe-area-inset-top) + 68px));border:1px solid #67dfff88;border-radius:10px;background:#102b4ddd;color:#dffaff;padding:7px 10px;font-size:11px;font-weight:800;touch-action:manipulation}#game{position:fixed;inset:0;width:100%;height:100%;display:block;background:radial-gradient(ellipse at 50% 70%,#13264b 0,#080e25 45%,#030611 100%)}
 .hud{position:fixed;z-index:2;left:12px;right:12px;top:max(10px,env(safe-area-inset-top));pointer-events:none;text-shadow:0 2px 8px #000}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.brand{font-weight:900;letter-spacing:1px;font-size:18px;color:#8eeaff}.stats{font-size:12px;text-align:right;line-height:1.65;color:#d8e8ff}
 .bar{height:7px;background:#263656;border-radius:8px;overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#00d9ff,#b7fbff);box-shadow:0 0 12px #00d9ff}.healthrow{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:10px;color:#ffc1ce}.healthbar{height:7px;flex:1;max-width:220px;background:#402333;border-radius:8px;overflow:hidden}.healthbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff416d,#ffb1c2);box-shadow:0 0 10px #ff416d}
 .bottom{position:fixed;z-index:3;left:10px;right:10px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:end;pointer-events:none}
 .skillgrid{display:grid;grid-template-columns:repeat(3,62px);gap:7px;pointer-events:auto}
-.skill{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;height:58px;border:1px solid #4acfff88;border-radius:13px;background:linear-gradient(145deg,#102b4ddd,#09152ddd);color:#e9fbff;font-size:11px;font-weight:800;box-shadow:0 0 14px #00aaff22;position:relative;overflow:hidden}
+.skill{touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;height:58px;border:1px solid #4acfff88;border-radius:13px;background:linear-gradient(145deg,#102b4ddd,#09152ddd);color:#e9fbff;font-size:11px;font-weight:800;box-shadow:0 0 14px #00aaff22;position:relative;overflow:hidden}
 .skill b{display:block;font-size:17px;line-height:22px}.skill small{font-size:9px;color:#9bdcff}.skill:disabled{opacity:.48;filter:grayscale(.6)}
 #joystick{width:112px;height:112px;border:1px solid #7ccfff88;border-radius:50%;background:#16345a66;position:fixed;left:0;top:0;display:none;pointer-events:none;touch-action:none;z-index:4}
 #knob{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c9f8ff,#2a9edb);position:absolute;left:34px;top:34px;box-shadow:0 0 20px #00cfff99}
@@ -102,15 +102,50 @@ function useSkill(s){if(!playing||cool[s]>0)return;unlockAudio();sfx(s);skillUse
  if(s==='time'){paused=true;timeLeft=240;skillFx.time=240;$('timeintro').style.display='block';$('timefx').style.display='block';toast('时间暂停！')}
  if(s==='nova'){skillFx.nova=130;enemies.forEach(e=>{e.hp=0;burst(e.x,e.y,'#fff2a1',18)});enemyShots=[];bullets=[];if(boss)boss.hp-=300*power.nova;for(let i=0;i<90;i++)burst(Math.random()*W,Math.random()*H*.82,i%3?'#fff2a1':'#b58aff',10);toast('创世神罚 · 终焉降临！')}
  }
-document.querySelectorAll('.skill').forEach(b=>{b.addEventListener('click',e=>{e.preventDefault();useSkill(b.dataset.s)});b.addEventListener('dblclick',e=>e.preventDefault())});function revivePlayer(){if(reviveUsed||playing)return;reviveUsed=true;player.hp=Math.max(1,Math.ceil(player.maxHp/3));Object.keys(cool).forEach(k=>cool[k]=600);player.invuln=180;paused=false;$("timefx").style.display="none";$("timeintro").style.display="none";$("revive").style.display="none";playing=true;last=performance.now();burst(player.x,player.y,"#7df7ff",90);sfx("revive");toast("阿九复苏！全技能冷却 10 秒");requestAnimationFrame(loop)}$("revivebtn").addEventListener("click",revivePlayer);
+let lastTouchSkillAt=0;
+document.querySelectorAll('.skill').forEach(b=>{
+ b.addEventListener('click',e=>{e.preventDefault();if(Date.now()-lastTouchSkillAt<650)return;useSkill(b.dataset.s)});
+ b.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation()});
+ b.addEventListener('contextmenu',e=>e.preventDefault());
+});
+function revivePlayer(){if(reviveUsed||playing)return;reviveUsed=true;player.hp=Math.max(1,Math.ceil(player.maxHp/3));Object.keys(cool).forEach(k=>cool[k]=600);player.invuln=180;paused=false;$("timefx").style.display="none";$("timeintro").style.display="none";$("revive").style.display="none";playing=true;last=performance.now();burst(player.x,player.y,"#7df7ff",90);sfx("revive");toast("阿九复苏！全技能冷却 10 秒");requestAnimationFrame(loop)}$("revivebtn").addEventListener("click",revivePlayer);
 function startGame(e){if(e)e.preventDefault();unlockAudio();if(playing)return;try{$('booterror').textContent='';if(!ctx)throw new Error('Canvas 2D 不可用');$('start').style.display='none';playing=true;last=performance.now();battleStart=last;if(!orbs.length)addOrb();sfx('revive');toast('战斗开始！');requestAnimationFrame(loop)}catch(err){playing=false;$('start').style.display='flex';$('booterror').textContent='启动失败：'+(err&&err.message?err.message:String(err));console.error(err)}} 
 const soundBtn=$("soundbtn");soundBtn.addEventListener("click",()=>{soundEnabled=!soundEnabled;soundBtn.textContent=soundEnabled?"🔊 声音开":"🔇 声音关";if(soundEnabled){unlockAudio();sfx("revive")}});
-$('startbtn').addEventListener('click',startGame);$('startbtn').addEventListener('pointerup',startGame);
+$('startbtn').addEventListener('click',startGame);
 window.addEventListener('error',e=>{if($('booterror')){$('booterror').textContent='游戏脚本错误：'+(e.message||'未知错误');$('start').style.display='flex';playing=false}console.error(e.error||e.message)});
 
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;let n=Number(e.key);if(n>=1&&n<=6)useSkill(['laser','shield','missile','blackhole','time','nova'][n-1])});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-const stick=$('joystick'),knob=$('knob');let active=false,cx=0,cy=0,joyPointer=null;function moveJoy(e){let dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),m=Math.min(58,l);joy.x=l?dx/l*m/58:0;joy.y=l?dy/l*m/58:0;knob.style.left=(34+joy.x*34)+'px';knob.style.top=(34+joy.y*34)+'px'}function endJoy(){active=false;joyPointer=null;joy.x=joy.y=0;stick.style.display='none';knob.style.left='34px';knob.style.top='34px'}document.addEventListener('pointerdown',e=>{if(!playing||e.target.closest('.skill')||e.target.closest('.overlay')||active)return;active=true;joyPointer=e.pointerId;cx=e.clientX;cy=e.clientY;stick.style.left=(cx-56)+'px';stick.style.top=(cy-56)+'px';stick.style.display='block';moveJoy(e)});document.addEventListener('pointermove',e=>{if(active&&e.pointerId===joyPointer)moveJoy(e)});document.addEventListener('pointerup',e=>{if(active&&e.pointerId===joyPointer)endJoy()});document.addEventListener('pointercancel',e=>{if(active&&e.pointerId===joyPointer)endJoy()});
+const stick=$('joystick'),knob=$('knob');let active=false,cx=0,cy=0,joyPointer=null,joyTouch=null;
+function moveJoyXY(x,y){let dx=x-cx,dy=y-cy,l=Math.hypot(dx,dy),m=Math.min(58,l);joy.x=l?dx/l*m/58:0;joy.y=l?dy/l*m/58:0;knob.style.left=(34+joy.x*34)+'px';knob.style.top=(34+joy.y*34)+'px'}
+function endJoy(){active=false;joyPointer=null;joyTouch=null;joy.x=joy.y=0;stick.style.display='none';knob.style.left='34px';knob.style.top='34px'}
+function startJoy(x,y,id,isTouch){if(!playing||active)return;active=true;joyPointer=isTouch?null:id;joyTouch=isTouch?id:null;cx=x;cy=y;stick.style.left=(cx-56)+'px';stick.style.top=(cy-56)+'px';stick.style.display='block';moveJoyXY(x,y)}
+// iPhone/iPad: handle native touch events explicitly so the floating joystick works anywhere on the playfield.
+document.addEventListener('touchstart',e=>{
+ if(e.touches.length>1){e.preventDefault();return}
+ const t=e.changedTouches[0],target=e.target;
+ const skill=target.closest&&target.closest('.skill');
+ if(skill){e.preventDefault();e.stopPropagation();return}
+ if(!playing||(target.closest&&target.closest('.overlay'))||(target.closest&&target.closest('#soundbtn')))return;
+ e.preventDefault();startJoy(t.clientX,t.clientY,t.identifier,true);
+},{passive:false,capture:true});
+document.addEventListener('touchmove',e=>{if(joyTouch===null)return;e.preventDefault();for(const t of e.changedTouches)if(t.identifier===joyTouch)moveJoyXY(t.clientX,t.clientY)},{passive:false});
+document.addEventListener('touchend',e=>{
+ for(const t of e.changedTouches){
+  if(joyTouch===t.identifier){endJoy();continue}
+  const skill=e.target.closest&&e.target.closest('.skill');
+  if(skill){e.preventDefault();lastTouchSkillAt=Date.now();useSkill(skill.dataset.s)}
+ }
+},{passive:false});
+document.addEventListener('touchcancel',e=>{for(const t of e.changedTouches)if(joyTouch===t.identifier)endJoy()},{passive:false});
+document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||!playing||(e.target.closest&&e.target.closest('.skill'))||(e.target.closest&&e.target.closest('.overlay')))return;startJoy(e.clientX,e.clientY,e.pointerId,false)});
+document.addEventListener('pointermove',e=>{if(active&&joyPointer===e.pointerId)moveJoyXY(e.clientX,e.clientY)});
+document.addEventListener('pointerup',e=>{if(active&&joyPointer===e.pointerId)endJoy()});
+document.addEventListener('pointercancel',e=>{if(active&&joyPointer===e.pointerId)endJoy()});
+// Block Safari's gesture zoom and double-tap zoom while playing.
+['gesturestart','gesturechange','gestureend'].forEach(type=>document.addEventListener(type,e=>e.preventDefault(),{passive:false}));
+let lastTouchEnd=0;document.addEventListener('touchend',e=>{const now=Date.now();if(now-lastTouchEnd<350)e.preventDefault();lastTouchEnd=now},{passive:false});
+
 function upgrade(){
  player.maxHp+=6;player.hp=Math.min(player.maxHp,player.hp+6);
  const attack=[['主炮超载','主炮伤害提升',()=>player.damage*=1.5],['极速连射','射速提升',()=>player.fire=Math.max(0,player.fire-3)],['弹道强化','弹道威力提升',()=>player.damage*=1.3],['穿甲弹头','主炮伤害提升',()=>player.damage*=1.35]];
