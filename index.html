@@ -67,7 +67,7 @@ const player={x:0,y:0,r:13,speed:6.2,damage:1,fire:0,shield:0,laser:0,invuln:0,h
 let enemies=[],bullets=[],shots=[],particles=[],orbs=[],floaters=[],drops=[],enemyShots=[],boss=null,blackhole=null,cool={laser:0,shield:0,missile:0,blackhole:0,time:0,nova:0},power={laser:1,shield:1,missile:1,blackhole:1,time:1,nova:1};
 const skillFx={laser:0,shield:0,missile:0,blackhole:0,time:0,nova:0};const keys={},joy={x:0,y:0},skillNames={laser:'天罚激光',shield:'绝对领域',missile:'万箭归宗',blackhole:'黑洞吞噬',time:'时间静止',nova:'创世神罚'};
 const $=id=>document.getElementById(id);
-let audioCtx=null,soundEnabled=true,lastShotSound=0,lastKillSfxFrame=-99,lastAbsorbSfxFrame=-99,lastMissileImpactFrame=-99,bgmGain=null,bgmTimer=null,bgmStep=0,bgmNext=0;
+let audioCtx=null,soundEnabled=true,lastShotSound=0,lastKillSfxFrame=-99,lastAbsorbSfxFrame=-99,lastMissileImpactFrame=-99,bgmGain=null,bgmTimer=null,bgmStep=0,bgmNext=0,laserDrone=null,timeDrone=null;
 function unlockAudio(){
  try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;if(!audioCtx)audioCtx=new AC();if(audioCtx.state==="suspended")audioCtx.resume();return true}catch(e){console.warn("音频初始化失败",e);return false}
 }
@@ -75,13 +75,43 @@ function tone(freq=440,duration=.12,type="sine",volume=.035,endFreq=null){
  if(!soundEnabled||!audioCtx||audioCtx.state!=="running")return;
  try{const now=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(Math.max(30,freq),now);if(endFreq)o.frequency.exponentialRampToValueAtTime(Math.max(30,endFreq),now+duration);g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),now+.012);g.gain.exponentialRampToValueAtTime(.0001,now+duration);o.connect(g);g.connect(audioCtx.destination);o.start(now);o.stop(now+duration+.025)}catch(e){}
 }
+function startSkillDrone(kind){
+ if(!soundEnabled||!audioCtx||audioCtx.state!=="running")return;
+ stopSkillDrone(kind);
+ try{
+  const now=audioCtx.currentTime,g=audioCtx.createGain(),a=audioCtx.createOscillator(),b=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter();
+  g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(kind==="laser"?.052:.032,now+.16);
+  filter.type="lowpass";filter.frequency.setValueAtTime(kind==="laser"?2400:900,now);
+  a.type=kind==="laser"?"sawtooth":"triangle";a.frequency.setValueAtTime(kind==="laser"?74:58,now);
+  b.type=kind==="laser"?"sawtooth":"sine";b.frequency.setValueAtTime(kind==="laser"?980:330,now);
+  a.detune.setValueAtTime(-7,now);b.detune.setValueAtTime(9,now);
+  a.connect(filter);b.connect(filter);filter.connect(g);g.connect(audioCtx.destination);
+  a.start(now);b.start(now);
+  const voice={a,b,g};if(kind==="laser")laserDrone=voice;else timeDrone=voice;
+ }catch(e){}
+}
+function stopSkillDrone(kind){
+ const voice=kind==="laser"?laserDrone:timeDrone;if(!voice)return;
+ try{const now=audioCtx.currentTime;voice.g.gain.cancelScheduledValues(now);voice.g.gain.setTargetAtTime(.0001,now,.07);voice.a.stop(now+.28);voice.b.stop(now+.28)}catch(e){}
+ if(kind==="laser")laserDrone=null;else timeDrone=null;
+}
+function missileLaunchSfx(){
+ if(!soundEnabled||!audioCtx||audioCtx.state!=="running")return;
+ try{
+  const now=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain(),f=audioCtx.createBiquadFilter();
+  o.type="sawtooth";o.frequency.setValueAtTime(1450,now);o.frequency.exponentialRampToValueAtTime(260,now+.19);
+  f.type="lowpass";f.frequency.setValueAtTime(2600,now);f.frequency.exponentialRampToValueAtTime(420,now+.2);
+  g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(.026,now+.018);g.gain.exponentialRampToValueAtTime(.0001,now+.22);
+  o.connect(f);f.connect(g);g.connect(audioCtx.destination);o.start(now);o.stop(now+.24);
+ }catch(e){}
+}
 function sfx(name){
  if(!soundEnabled)return;
  const sounds={
  shot:()=>{tone(920,.055,"square",.009,360);tone(180,.07,"sine",.012,90)},
- laser:()=>{tone(72,1.25,"sawtooth",.085,58);tone(880,1.05,"sawtooth",.032,1420);tone(1760,.8,"triangle",.018,980);tone(110,.9,"sine",.07,44)},
+ laser:()=>{tone(72,.42,"sawtooth",.07,48);tone(880,.34,"sawtooth",.035,1450);tone(1760,.28,"triangle",.02,980);},
  shield:()=>{tone(95,.6,"sine",.08,35);tone(240,.7,"triangle",.05,1450);tone(980,.48,"sawtooth",.025,180)},
- missile:()=>{for(let i=0;i<5;i++){tone(2100-i*110,.24,"sawtooth",.025,520+i*45);tone(115,.28,"sine",.035,42)}tone(1650,.2,"triangle",.035,420)},
+ missile:()=>{tone(95,.28,"sine",.045,42);tone(520,.2,"triangle",.028,1100);},
  blackhole:()=>{tone(760,.85,"sine",.055,38);tone(120,.72,"sawtooth",.07,32);tone(420,.55,"triangle",.04,65)},
  time:()=>{tone(1320,.48,"sine",.055,330);tone(660,.72,"triangle",.06,82);tone(110,.55,"sawtooth",.035,45)},
  nova:()=>{tone(48,.95,"sawtooth",.095,1450);tone(1550,.62,"sine",.07,65);tone(740,.8,"triangle",.055,110);tone(95,.7,"square",.035,42)},
@@ -183,11 +213,11 @@ function useSkill(s){
  unlockAudio();sfx(s);skillUses[s]=(skillUses[s]||0)+1;
  let cd={laser:360,shield:480,missile:420,blackhole:600,time:1800,nova:2400}[s];
  if(!instant)cool[s]=Math.max(100,cd*(1-Math.min(.65,(power[s]-1)*.035)));
- if(s==='laser'){player.laser=150+power.laser*28;skillFx.laser=95;toast('天罚激光 · 星轨贯穿裁决！')}
+ if(s==='laser'){player.laser=150+power.laser*28;skillFx.laser=95;startSkillDrone('laser');toast('天罚激光 · 星轨贯穿裁决！')}
  if(s==='shield'){player.shield=260+power.shield*35;barrier={life:player.shield};skillFx.shield=100;toast('绝对领域 · 五重壁垒展开！')}
  if(s==='missile'){let count=20+power.missile*5,targets=[...enemies].sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y));for(let i=0;i<count;i++){let target=targets.length?targets[i%targets.length]:(boss||null),tx=target?target.x:player.x+(i-count/2)*7,ty=target?target.y:0,a=Math.atan2(ty-player.y,tx-player.x);bullets.push({x:player.x+(i%5-2)*8,y:player.y-18,vx:Math.cos(a)*7,vy:Math.sin(a)*7,d:18+power.missile*4,life:180,homing:true,target,trail:[],missile:true,launchDelay:i*2.2})}skillFx.missile=100;toast('万箭归宗！多波次齐射！')}
  if(s==='blackhole'){skillFx.blackhole=240;blackhole={x:player.x,y:Math.max(110,player.y-190),life:240,r:215,power:power.blackhole};burst(player.x,player.y-130,'#9a6bff',120);toast('黑洞吞噬 · 时空坍缩！')}
- if(s==='time'){paused=true;timeLeft=240;skillFx.time=240;$('timeintro').style.display='block';$('timefx').style.display='block';toast('时间暂停！')}
+ if(s==='time'){paused=true;timeLeft=240;skillFx.time=240;startSkillDrone('time');$('timeintro').style.display='block';$('timefx').style.display='block';toast('时间暂停！')}
  if(s==='nova'){skillFx.nova=130;enemies.forEach(e=>{e.hp=0;burst(e.x,e.y,'#fff2a1',18)});enemyShots=[];bullets=[];if(boss)boss.hp-=300*power.nova;for(let i=0;i<90;i++)burst(Math.random()*W,Math.random()*H*.82,i%3?'#fff2a1':'#b58aff',10);toast('创世神罚 · 终焉降临！')}
  }
 let lastTouchSkillAt=0;
@@ -196,7 +226,7 @@ document.querySelectorAll('.skill').forEach(b=>{
  b.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation()});
  b.addEventListener('contextmenu',e=>e.preventDefault());
 });
-function revivePlayer(){if(reviveUsed||playing)return;reviveUsed=true;player.hp=Math.max(1,Math.ceil(player.maxHp/3));Object.keys(cool).forEach(k=>cool[k]=600);player.invuln=180;paused=false;$("timefx").style.display="none";$("timeintro").style.display="none";$("revive").style.display="none";playing=true;last=performance.now();burst(player.x,player.y,"#7df7ff",90);sfx("revive");toast("阿九复苏！全技能冷却 10 秒");requestAnimationFrame(loop)}$("revivebtn").addEventListener("click",revivePlayer);
+function revivePlayer(){if(reviveUsed||playing)return;reviveUsed=true;player.hp=Math.max(1,Math.ceil(player.maxHp/3));Object.keys(cool).forEach(k=>cool[k]=600);player.invuln=180;paused=false;stopSkillDrone('time');$("timefx").style.display="none";$("timeintro").style.display="none";$("revive").style.display="none";playing=true;last=performance.now();burst(player.x,player.y,"#7df7ff",90);sfx("revive");toast("阿九复苏！全技能冷却 10 秒");requestAnimationFrame(loop)}$("revivebtn").addEventListener("click",revivePlayer);
 function startGame(e){if(e)e.preventDefault();unlockAudio();if(playing)return;try{$('booterror').textContent='';if(!ctx)throw new Error('Canvas 2D 不可用');$('start').style.display='none';playing=true;last=performance.now();battleStart=last;if(!orbs.length)addOrb();sfx('revive');startBgm();toast('战斗开始！');requestAnimationFrame(loop)}catch(err){playing=false;$('start').style.display='flex';$('booterror').textContent='启动失败：'+(err&&err.message?err.message:String(err));console.error(err)}} 
 const soundBtn=$("soundbtn");soundBtn.addEventListener("click",()=>{soundEnabled=!soundEnabled;soundBtn.textContent=soundEnabled?"🔊 声音开":"🔇 声音关";if(soundEnabled){unlockAudio();sfx("revive");startBgm()}else stopBgm()});
 $('startbtn').addEventListener('click',startGame);
@@ -248,10 +278,10 @@ function showBattleReport(){const elapsed=Math.max(0,Math.floor((performance.now
 function takeDamage(amount){if(player.invuln>0||!playing)return;let actual=Math.max(1,amount-player.defense*.65);player.hp=Math.max(0,player.hp-actual);player.invuln=42;burst(player.x,player.y,"#ff6688",12);sfx("hit");if(player.hp<=0){playing=false;if(!reviveUsed){$("revive").style.display="flex";toast("战机失能 · 紧急复苏待命")}else{showBattleReport()}}}
 function update(dt){frame++;player.invuln=Math.max(0,player.invuln-dt/16.7);if(!paused&&frame%48===0)spawn();if(!paused&&level>=5&&frame%1800===0&&!boss)spawnBoss();if(player.fire>0)player.fire-=dt/16.7;fire();
  let dx=(keys.a||keys.arrowleft?-1:0)+(keys.d||keys.arrowright?1:0)+joy.x,dy=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)+joy.y;let l=Math.hypot(dx,dy)||1;player.x=Math.max(20,Math.min(W-20,player.x+dx/l*player.speed*dt/16.7));player.y=Math.max(H*.35,Math.min(H-130,player.y+dy/l*player.speed*dt/16.7));
- Object.keys(cool).forEach(k=>cool[k]=Math.max(0,cool[k]-dt/16.7));Object.keys(skillFx).forEach(k=>skillFx[k]=Math.max(0,skillFx[k]-dt/16.7));if(paused){timeLeft-=dt/16.7;if(timeLeft<=0){paused=false;$('timefx').style.display='none';$('timeintro').style.display='none'}}player.shield=Math.max(0,player.shield-dt/16.7);if(barrier){barrier.life=player.shield;if(player.shield<=0)barrier=null}player.laser=Math.max(0,player.laser-dt/16.7);
+ Object.keys(cool).forEach(k=>cool[k]=Math.max(0,cool[k]-dt/16.7));Object.keys(skillFx).forEach(k=>skillFx[k]=Math.max(0,skillFx[k]-dt/16.7));if(paused){timeLeft-=dt/16.7;if(timeLeft<=0){paused=false;stopSkillDrone('time');$('timefx').style.display='none';$('timeintro').style.display='none'}}player.shield=Math.max(0,player.shield-dt/16.7);if(barrier){barrier.life=player.shield;if(player.shield<=0)barrier=null}player.laser=Math.max(0,player.laser-dt/16.7);if(player.laser<=0&&laserDrone)stopSkillDrone('laser');
  shots.forEach(s=>{s.y-=s.v*dt/16.7});shots=shots.filter(s=>s.y>-20);
- bullets.forEach(b=>{if(paused)return;if(b.launchDelay>0){b.launchDelay-=dt/16.7;return}if(b.homing){let e=b.target;if(!e||e.hp<=0){let pool=enemies.length?enemies:(boss?[boss]:[]);e=pool.length?pool.reduce((best,q)=>Math.hypot(q.x-b.x,q.y-b.y)<Math.hypot(best.x-b.x,best.y-b.y)?q:best):null;b.target=e}if(e){let a=Math.atan2(e.y-b.y,e.x-b.x),v=Math.hypot(b.vx,b.vy)||5;b.vx+=(Math.cos(a)*v-b.vx)*.075;b.vy+=(Math.sin(a)*v-b.vy)*.075}}b.x+=b.vx*dt/16.7;b.y+=b.vy*dt/16.7;b.life--});bullets=bullets.filter(b=>b.life>0&&b.y<H+30);
- enemies.forEach(e=>{if(!paused){e.y+=e.v*dt/16.7;e.x+=Math.sin(frame*.035+e.phase)*.7;e.fire-=dt/16.7;if(e.fire<=0&&e.y>20&&e.y<H*.78){let a=Math.atan2(player.y-e.y,player.x-e.x);enemyShots.push({x:e.x,y:e.y+14,vx:Math.cos(a)*2.15,vy:Math.max(2.1,Math.sin(a)*2.15),life:240});e.fire=145+Math.random()*95}}shots.forEach(s=>{if(Math.hypot(e.x-s.x,e.y-s.y)<e.r+5){e.hp-=s.d;s.y=-50;burst(e.x,e.y,'#ffb66d',3)}});bullets.forEach(b=>{if(b.launchDelay<=0&&Math.hypot(e.x-b.x,e.y-b.y)<e.r+7){e.hp-=b.d;b.life=0;burst(e.x,e.y,b.missile?'#ffb45e':'#8eeaff',b.missile?16:4);if(b.missile&&frame-lastMissileImpactFrame>2){sfx('missileImpact');lastMissileImpactFrame=frame}}});if(player.laser>0&&Math.abs(e.x-player.x)<38)e.hp-=.26*power.laser;if(player.shield>0&&Math.hypot(e.x-player.x,e.y-player.y)<100)e.hp-=.16*power.shield;orbs.forEach(o=>{let ox=player.x+Math.cos(o.a+frame*.035)*o.r,oy=player.y+Math.sin(o.a+frame*.035)*o.r;if(Math.hypot(e.x-ox,e.y-oy)<e.r+10)e.hp-=.12})});
+ bullets.forEach(b=>{if(paused)return;if(b.launchDelay>0){const before=b.launchDelay;b.launchDelay-=dt/16.7;if(before>0&&b.launchDelay<=0&&b.missile)missileLaunchSfx();return}if(b.homing){let e=b.target;if(!e||e.hp<=0){let pool=enemies.length?enemies:(boss?[boss]:[]);e=pool.length?pool.reduce((best,q)=>Math.hypot(q.x-b.x,q.y-b.y)<Math.hypot(best.x-b.x,best.y-b.y)?q:best):null;b.target=e}if(e){let a=Math.atan2(e.y-b.y,e.x-b.x),v=Math.hypot(b.vx,b.vy)||5;b.vx+=(Math.cos(a)*v-b.vx)*.075;b.vy+=(Math.sin(a)*v-b.vy)*.075}}b.x+=b.vx*dt/16.7;b.y+=b.vy*dt/16.7;b.life--});bullets=bullets.filter(b=>b.life>0&&b.y<H+30);
+ enemies.forEach(e=>{if(!paused){e.y+=e.v*dt/16.7;e.x+=Math.sin(frame*.035+e.phase)*.7;e.fire-=dt/16.7;if(e.fire<=0&&e.y>20&&e.y<H*.78){let a=Math.atan2(player.y-e.y,player.x-e.x);enemyShots.push({x:e.x,y:e.y+14,vx:Math.cos(a)*2.15,vy:Math.max(2.1,Math.sin(a)*2.15),life:240});e.fire=145+Math.random()*95}}shots.forEach(s=>{if(Math.hypot(e.x-s.x,e.y-s.y)<e.r+5){e.hp-=s.d;s.y=-50;burst(e.x,e.y,'#ffb66d',3)}});bullets.forEach(b=>{if(b.launchDelay<=0&&Math.hypot(e.x-b.x,e.y-b.y)<e.r+7){e.hp-=b.d;b.life=0;burst(e.x,e.y,b.missile?'#ffb45e':'#8eeaff',b.missile?16:4);if(b.missile&&frame-lastMissileImpactFrame>4){sfx('missileImpact');lastMissileImpactFrame=frame}}});if(player.laser>0&&Math.abs(e.x-player.x)<38)e.hp-=.26*power.laser;if(player.shield>0&&Math.hypot(e.x-player.x,e.y-player.y)<100)e.hp-=.16*power.shield;orbs.forEach(o=>{let ox=player.x+Math.cos(o.a+frame*.035)*o.r,oy=player.y+Math.sin(o.a+frame*.035)*o.r;if(Math.hypot(e.x-ox,e.y-oy)<e.r+10)e.hp-=.12})});
  if(blackhole&&!paused){blackhole.life-=dt/16.7;enemies.forEach(e=>{let dx=blackhole.x-e.x,dy=blackhole.y-e.y,d=Math.hypot(dx,dy)||1;if(d<blackhole.r){let pull=(1-d/blackhole.r)*2.2;e.x+=dx/d*pull*9;e.y+=dy/d*pull*9;e.hp-=.35*blackhole.power;if(d<25&&e.r<22)e.hp=0}});if(blackhole.life<=0){enemies.forEach(e=>{if(Math.hypot(e.x-blackhole.x,e.y-blackhole.y)<blackhole.r*1.3)e.hp-=100*blackhole.power});burst(blackhole.x,blackhole.y,'#d5a2ff',160);blackhole=null;toast('黑洞内爆！')}} 
  if(boss&&!paused){boss.t+=dt/16.7;boss.y=Math.min(145,boss.y+.65*dt/16.7);boss.x=W/2+Math.sin(boss.t*.018)*W*.28;boss.fire-=dt/16.7;if(boss.fire<=0){for(let j=-2;j<=2;j++){let q=Math.PI/2+j*.22;enemyShots.push({x:boss.x,y:boss.y+35,vx:Math.cos(q)*3,vy:Math.sin(q)*3,life:190})}boss.fire=boss.phase===1?60:32}if(boss.hp<boss.max*.5&&boss.phase===1){boss.phase=2;toast('BOSS进入第二阶段！')}shots.forEach(q=>{if(Math.hypot(q.x-boss.x,q.y-boss.y)<boss.r){boss.hp-=q.d;q.y=-50}});bullets.forEach(q=>{if(q.launchDelay<=0&&Math.hypot(q.x-boss.x,q.y-boss.y)<boss.r+9){boss.hp-=q.d;q.life=0;burst(q.x,q.y,'#ffcf8a',q.missile?22:8);if(q.missile&&frame-lastMissileImpactFrame>2){sfx('missileImpact');lastMissileImpactFrame=frame}}});if(blackhole&&Math.hypot(boss.x-blackhole.x,boss.y-blackhole.y)<blackhole.r)boss.hp-=.35*blackhole.power;if(boss.hp<=0){score+=500;kills++;bossKills++;xp+=xpNeed*2;dropLoot(boss.x,boss.y,true);burst(boss.x,boss.y,'#ffe29a',120);sfx('bossKill');boss=null;toast('重型战舰击破 · 巨额奖励！')}} 
  enemyShots.forEach(q=>{if(paused)return;q.x+=q.vx*dt/16.7;q.y+=q.vy*dt/16.7;q.life--;if(blackhole){let dx=blackhole.x-q.x,dy=blackhole.y-q.y,d=Math.hypot(dx,dy)||1;if(d<blackhole.r){q.vx+=dx/d*.2;q.vy+=dy/d*.2}}if(barrier&&player.shield>0){for(let i=0;i<5;i++){let bx=player.x+(i-2)*27,by=player.y-72;if(Math.hypot(q.x-bx,q.y-by)<15){q.life=0;burst(bx,by,'#68f6ff',12);if(frame-lastAbsorbSfxFrame>7){sfx('absorb');lastAbsorbSfxFrame=frame}break}}}if(q.life>0&&Math.hypot(q.x-player.x,q.y-player.y)<player.r+6){q.life=0;takeDamage(9)}});enemyShots=enemyShots.filter(q=>q.life>0&&q.y<H+30);if(!paused)enemies.forEach(e=>{if(Math.hypot(e.x-player.x,e.y-player.y)<e.r+player.r)takeDamage(12)});
