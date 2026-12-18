@@ -250,7 +250,7 @@ function refreshWeaponUI(){const label=weaponSpecs[weaponMode]?.name||'均衡连
 function closeWeaponPanel(){weaponpanel.hidden=true;weaponToggle.setAttribute('aria-expanded','false')}
 function setWeapon(id){if(!weaponSpecs[id])return;weaponMode=id;refreshWeaponUI();toast('主武器切换：'+weaponSpecs[id].name+' · Lv.'+(weaponLevels[id]||1))}
 weaponToggle.addEventListener('click',()=>{weaponpanel.hidden=!weaponpanel.hidden;weaponToggle.setAttribute('aria-expanded',String(!weaponpanel.hidden))});
-weaponOptions.addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(!b)return;setWeapon(b.dataset.mode);closeWeaponPanel()});
+let weaponTouchHandledAt=0;weaponOptions.addEventListener('touchend',e=>{const b=e.target.closest&&e.target.closest('button[data-mode]');if(!b)return;e.preventDefault();e.stopPropagation();weaponTouchHandledAt=Date.now();setWeapon(b.dataset.mode);closeWeaponPanel()},{passive:false});weaponOptions.addEventListener('click',e=>{if(Date.now()-weaponTouchHandledAt<750){e.preventDefault();return}const b=e.target.closest('button[data-mode]');if(!b)return;setWeapon(b.dataset.mode);closeWeaponPanel()});
 document.addEventListener('pointerdown',e=>{if(!weaponbar.contains(e.target))closeWeaponPanel()});
 setWeapon(weaponMode);
 function fire(){
@@ -362,6 +362,7 @@ function startJoy(x,y,id,isTouch){if(!playing||active)return;active=true;joyPoin
 document.addEventListener('touchstart',e=>{
  if(e.touches.length>1){e.preventDefault();return}
  const t=e.changedTouches[0],target=e.target;
+ if(target.closest&&target.closest('#weaponbar')){e.stopPropagation();return}
  const skill=target.closest&&target.closest('.skill');
  if(skill){e.preventDefault();e.stopPropagation();return}
  if(!playing||(target.closest&&target.closest('.overlay'))||(target.closest&&target.closest('#soundbtn'))||t.clientX>W*.58)return;
