@@ -292,7 +292,7 @@ const enemyWaveTemplates=[
  {name:'高速截击军团',elite:2,units:['interceptor','interceptor','interceptor','crescent','crescent','normal','normal','kamikaze']}
 ];
 function spawnEnemyWave(vacancyFill=false){
- const template=enemyWaveTemplates[waveIndex%enemyWaveTemplates.length],free=34-enemies.length,eliteNow=enemies.filter(e=>e.elite&&e.hp>0).length;
+ const template=enemyWaveTemplates[waveIndex%enemyWaveTemplates.length],free=Math.min(34-enemies.length,vacancyFill?reinforcementVacancies:34-enemies.length),eliteNow=enemies.filter(e=>e.elite&&e.hp>0).length;
  if(free<=0)return 0;
  const eliteN=Math.min(template.elite,4-eliteNow,free);
  let added=0;if(eliteN>0)added=spawnEliteSquad(eliteN,Math.random()<.3,true)||0;
