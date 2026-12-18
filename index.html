@@ -447,7 +447,7 @@ function update(dt){if(paused){
  if(blackhole){enemies.forEach(e=>{if(e.hp>0&&Math.hypot(e.x-blackhole.x,e.y-blackhole.y)<blackhole.r)e.hp-=.35*blackhole.power*weaponDamageScale()*boost});if(boss&&Math.hypot(boss.x-blackhole.x,boss.y-blackhole.y)<blackhole.r)boss.hp-=.35*blackhole.power*weaponDamageScale()*boost}
  lightningFields.forEach(f=>f.orbs.forEach(o=>{enemies.forEach(e=>{if(e.hp>0&&Math.hypot(e.x-o.x,e.y-o.y)<e.r+19)e.hp-=.22*power.shield*weaponDamageScale()*boost});if(boss&&Math.hypot(boss.x-o.x,boss.y-o.y)<boss.r+19)boss.hp-=.22*power.shield*weaponDamageScale()*boost}));
  // 时停期间金币原地冻结，不吸附、不拾取；其他补给仍可正常收集。
- drops.forEach(d=>{if(d.type==='coin')return;d.life--;let dx=player.x-d.x,dy=player.y-d.y,dist=Math.hypot(dx,dy)||1;if(dist<145){let pull=(1-dist/145)*5.5;d.x+=dx/dist*pull*step;d.y+=dy/dist*pull*step}else d.y+=.45*step;if(dist<25){collectDrop(d);d.life=0}});
+ drops.forEach(d=>{d.life--;let dx=player.x-d.x,dy=player.y-d.y,dist=Math.hypot(dx,dy)||1;if(dist<145){let pull=(1-dist/145)*5.5;d.x+=dx/dist*pull*step;d.y+=dy/dist*pull*step}else d.y+=.45*step;if(dist<25){collectDrop(d);d.life=0}});
  drops=drops.filter(d=>d.life>0&&d.y<H+40);
  if(timeLeft<=0){enemyShots=enemyShots.filter(q=>Math.hypot(q.x-player.x,q.y-player.y)>player.r+12);paused=false;stopSkillDrone('time');try{zaWarudoAudio.pause();zaWarudoAudio.currentTime=0}catch(e){}$('timefx').style.display='none';$('timeintro').style.display='none';if(soundEnabled)startBgm()}
  return
