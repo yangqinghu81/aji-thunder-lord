@@ -249,8 +249,6 @@ weaponOptions.innerHTML=weaponButtons.map(([id,label])=>'<button type="button" d
 function refreshWeaponUI(){const label=weaponSpecs[weaponMode]?.name||'均衡连射炮';weaponToggle.textContent='⚔ 武器 · '+label;weaponToggle.setAttribute('aria-label','当前主武器：'+label+'，点击切换');weaponOptions.querySelectorAll('button[data-mode]').forEach(b=>b.classList.toggle('selected',b.dataset.mode===weaponMode))}
 function closeWeaponPanel(){weaponpanel.hidden=true;weaponToggle.setAttribute('aria-expanded','false')}
 function setWeapon(id){if(!weaponSpecs[id])return;weaponMode=id;refreshWeaponUI();toast('主武器切换：'+weaponSpecs[id].name+' · Lv.'+(weaponLevels[id]||1))}
-function shieldWeaponEvent(e){e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation()}
-['pointerdown','pointerup','touchstart','touchend','click'].forEach(type=>weaponbar.addEventListener(type,e=>shieldWeaponEvent(e),{capture:true,passive:false}));
 weaponToggle.addEventListener('click',()=>{weaponpanel.hidden=!weaponpanel.hidden;weaponToggle.setAttribute('aria-expanded',String(!weaponpanel.hidden))});
 weaponOptions.addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(!b)return;setWeapon(b.dataset.mode);closeWeaponPanel()});
 document.addEventListener('pointerdown',e=>{if(!weaponbar.contains(e.target))closeWeaponPanel()});
