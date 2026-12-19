@@ -339,12 +339,8 @@ function dropLoot(x,y,bossDrop=false,eliteDrop=false){
  const weaponPool=['balanced','scatter','rail','beam','missile'];
  const capsule=()=>({x:x+(Math.random()-.5)*24,y:y-12,type:'weapon',weapon:weaponPool[Math.floor(Math.random()*weaponPool.length)],life:900,boss:bossDrop,elite:eliteDrop});
  if(bossDrop){for(let i=0;i<10;i++)drops.push(giftDrop(x+(Math.random()-.5)*70,y+(Math.random()-.5)*35,'coin',2+Math.floor(Math.random()*3),720));drops.push(giftDrop(x,y,'score',500,720));drops.push(giftDrop(x-22,y-10,'cool',12,720));drops.push(capsule());return}
+ // 普通敌人与精英暂时不掉落常规补给光球；保留极低概率武器胶囊，BOSS奖励不变。
  if((eliteDrop&&Math.random()<.06)||(!eliteDrop&&Math.random()<.008))drops.push(capsule());
- if(Math.random()>(eliteDrop?.72:.32))return;
- const r=Math.random();
- if(r<.38)drops.push(giftDrop(x,y,'coin',1+Math.floor(Math.random()*3)));
- else if(r<.56)drops.push(giftDrop(x,y,'score',80+Math.floor(Math.random()*121)));
- else if(r<.78)drops.push(giftDrop(x,y,'cool',8));else drops.push(giftDrop(x,y,'heal',.28));
 }
 function collectDrop(d){
  if(d.type==='weapon'){const id=d.weapon||'balanced',name=weaponSpecs[id]?.name||'未知武器';if(id===weaponMode){weaponLevels[id]=Math.min(10,(weaponLevels[id]||1)+1);toast('武器强化！'+name+' · Lv.'+weaponLevels[id])}else{weaponMode=id;weaponLevels[id]=weaponLevels[id]||1;setWeapon(id);toast('主武器切换！'+name+' · Lv.'+weaponLevels[id])}burst(d.x,d.y,'#8ffaff',48);for(let i=0;i<24;i++){const a=Math.PI*2*i/24;particles.push({x:d.x,y:d.y,vx:Math.cos(a)*(2+Math.random()*3),vy:Math.sin(a)*(2+Math.random()*3),life:34,color:'#8ffaff',r:3})}}
