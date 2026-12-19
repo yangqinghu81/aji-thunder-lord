@@ -709,6 +709,42 @@ function draw(){ctx.clearRect(0,0,W,H);let g=ctx.createLinearGradient(0,0,0,H);g
  ctx.fillStyle='#62e8e4';ctx.shadowBlur=18;ctx.shadowColor='#62e8e4';ctx.globalAlpha=pulse;ctx.fillRect(-2,18,4,7);ctx.fillRect(-13,23,3,5);ctx.fillRect(10,23,3,5);ctx.globalAlpha=1;
  ctx.fillStyle='#b9f2ec';ctx.fillRect(-44,9,3,3);ctx.fillStyle='#b9f2ec';ctx.fillRect(41,9,3,3);
  if(shipTier>=1){ctx.shadowBlur=14;ctx.shadowColor='#4cecff';ctx.fillStyle='#536b78';ctx.strokeStyle='#d6c5a4';ctx.lineWidth=1.5;for(let side of [-1,1]){ctx.beginPath();ctx.moveTo(side*19,0);ctx.lineTo(side*(43+Math.min(12,shipTier*2)),8);ctx.lineTo(side*(39+Math.min(12,shipTier*2)),19);ctx.lineTo(side*17,13);ctx.closePath();ctx.fill();ctx.stroke()}}if(shipTier>=2){ctx.shadowBlur=18;ctx.shadowColor='#53eaff';ctx.fillStyle='#354552';ctx.strokeStyle='#d6c5a4';ctx.lineWidth=1.4;for(let side of [-1,1]){ctx.beginPath();ctx.moveTo(side*12,-5);ctx.lineTo(side*25,2);ctx.lineTo(side*22,17);ctx.lineTo(side*11,12);ctx.closePath();ctx.fill();ctx.stroke()}}if(shipTier>=4){ctx.shadowBlur=16;ctx.shadowColor='#d6a85f';ctx.fillStyle='#d6a85f';ctx.beginPath();ctx.moveTo(0,-42);ctx.lineTo(5,-25);ctx.lineTo(0,-18);ctx.lineTo(-5,-25);ctx.closePath();ctx.fill();ctx.fillStyle='#d6a85f';ctx.fillRect(-2,21,4,8)}if(shipTier>=6){ctx.shadowBlur=22;ctx.shadowColor='#d6a85f';ctx.strokeStyle='#e2c58e';ctx.lineWidth=2;for(let side of [-1,1]){ctx.beginPath();ctx.moveTo(side*16,7);ctx.lineTo(side*56,-2);ctx.lineTo(side*49,21);ctx.lineTo(side*17,17);ctx.closePath();ctx.stroke()}}if(shipId==='swift'){ctx.strokeStyle='#a5e2d5';ctx.shadowColor='#62c8b6';ctx.shadowBlur=18;ctx.lineWidth=2;for(let side of [-1,1]){ctx.beginPath();ctx.moveTo(side*16,-4);ctx.lineTo(side*58,-28);ctx.lineTo(side*44,3);ctx.stroke()}}if(shipId==='heavy'){ctx.fillStyle='#46515b';ctx.strokeStyle='#d6c5a4';ctx.shadowColor='#d6a85f';ctx.shadowBlur=16;ctx.lineWidth=2;for(let side of [-1,1]){ctx.beginPath();ctx.moveTo(side*13,-12);ctx.lineTo(side*31,-20);ctx.lineTo(side*52,13);ctx.lineTo(side*24,22);ctx.closePath();ctx.fill();ctx.stroke()}}if(wingCannon>0){for(let side of [-1,1])for(let n=0;n<wingCannon;n++){let x=side*(27+n*7);ctx.save();ctx.translate(x,8);ctx.shadowBlur=16;ctx.shadowColor='#8fc8c6';ctx.fillStyle='#354552';ctx.strokeStyle='#d9c7a2';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(-4,-8);ctx.lineTo(4,-8);ctx.lineTo(3,9);ctx.lineTo(0,15);ctx.lineTo(-3,9);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#dce3e7';ctx.fillRect(-2,-5,4,12);ctx.fillStyle='#d6a85f';ctx.fillRect(-1.5,8,3,5);ctx.restore()}}if(wingMissile>0){for(let side of [-1,1]){for(let n=0;n<Math.min(wingMissile,4);n++){let x=side*(30+n*9);ctx.save();ctx.translate(x,8);ctx.shadowBlur=20;ctx.shadowColor='#d6a85f';ctx.fillStyle='#3d4650';ctx.strokeStyle='#d6c5a4';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(4,-2);ctx.lineTo(3,8);ctx.lineTo(7,13);ctx.lineTo(1,11);ctx.lineTo(0,16);ctx.lineTo(-1,11);ctx.lineTo(-7,13);ctx.lineTo(-3,8);ctx.lineTo(-4,-2);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#d6a85f';ctx.fillRect(-1.5,-5,3,10);ctx.fillStyle='#fff0d5';ctx.fillRect(-1,-8,2,4);ctx.restore()}}}
+// Ship-class silhouette differentiation: add structural geometry, not just palette changes.
+if(shipId==='heavy'){
+ ctx.save();ctx.lineJoin='round';ctx.shadowBlur=16;ctx.shadowColor='#ffb45f';
+ // Broad armored shoulders and unmistakable twin siege pods.
+ for(const side of [-1,1]){
+  ctx.fillStyle='#39434d';ctx.strokeStyle='#f0c58e';ctx.lineWidth=2.2;
+  ctx.beginPath();ctx.moveTo(side*25,-18);ctx.lineTo(side*61,-27);ctx.lineTo(side*79,-7);ctx.lineTo(side*72,24);ctx.lineTo(side*34,27);ctx.lineTo(side*22,10);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#202d38';ctx.strokeStyle='#e6ad68';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(side*48,-19);ctx.lineTo(side*61,-31);ctx.lineTo(side*73,-23);ctx.lineTo(side*77,15);ctx.lineTo(side*66,29);ctx.lineTo(side*51,19);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#ffcf8c';ctx.shadowBlur=12;ctx.fillRect(side*62-3,-15,6,23);
+  ctx.fillStyle='#7c8990';ctx.fillRect(side*31,4,8,17);
+ }
+ ctx.fillStyle='#d5a15f';ctx.strokeStyle='#ffe0b2';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(-18,-8);ctx.lineTo(0,-24);ctx.lineTo(18,-8);ctx.lineTo(15,22);ctx.lineTo(0,31);ctx.lineTo(-15,22);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.restore();
+}else if(shipId==='swift'){
+ ctx.save();ctx.lineJoin='round';ctx.shadowBlur=20;ctx.shadowColor='#70ffe0';
+ // Long swept delta wings, needle tips and separated vector fins.
+ for(const side of [-1,1]){
+  ctx.fillStyle='#174c50';ctx.strokeStyle='#a8ffe6';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(side*10,-12);ctx.lineTo(side*91,-43);ctx.lineTo(side*69,-2);ctx.lineTo(side*38,18);ctx.lineTo(side*17,12);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle='#d5fff2';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(side*22,-8);ctx.lineTo(side*78,-34);ctx.lineTo(side*49,3);ctx.stroke();
+  ctx.fillStyle='#65ffe0';ctx.shadowBlur=15;ctx.beginPath();ctx.moveTo(side*40,13);ctx.lineTo(side*59,25);ctx.lineTo(side*78,18);ctx.lineTo(side*54,8);ctx.closePath();ctx.fill();
+ }
+ ctx.fillStyle='#b9fff0';ctx.strokeStyle='#d5fff2';ctx.lineWidth=1.5;
+ ctx.beginPath();ctx.moveTo(0,-55);ctx.lineTo(7,-28);ctx.lineTo(5,22);ctx.lineTo(0,35);ctx.lineTo(-5,22);ctx.lineTo(-7,-28);ctx.closePath();ctx.fill();ctx.stroke();
+ // Four slim ion exhausts emphasize acceleration.
+ ctx.globalCompositeOperation='lighter';ctx.strokeStyle='#8effe5';ctx.lineWidth=3;ctx.shadowBlur=22;
+ for(const x of [-12,-4,4,12]){ctx.beginPath();ctx.moveTo(x,23);ctx.lineTo(x,43+Math.sin(frame*.7+x)*5);ctx.stroke()}
+ ctx.restore();
+}else{
+ // Balanced interceptor: retain the original broad, symmetric sovereign wings.
+ ctx.save();ctx.strokeStyle='#b8eee7';ctx.shadowColor='#62e8e4';ctx.shadowBlur=12;ctx.lineWidth=1.5;
+ for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(side*27,-8);ctx.lineTo(side*58,2);ctx.lineTo(side*43,13);ctx.stroke()}
+ ctx.restore();
+}
 const u=meta.upgrades,all=Math.min(u.hp,u.shield,u.armor,u.engine,u.fire,u.regen);
 const visualTier=Math.max(shipTier,Math.min(7,Math.floor((u.hp+u.shield+u.armor+u.engine+u.fire+u.regen)/3)));
 if(u.armor+u.shield>=4){ctx.save();ctx.fillStyle='#536b78';ctx.strokeStyle='#d6c5a4';ctx.lineWidth=1.5;ctx.shadowBlur=16;ctx.shadowColor='#8fc8c6';for(let side of [-1,1]){ctx.beginPath();ctx.moveTo(side*15,-3);ctx.lineTo(side*34,-12);ctx.lineTo(side*54,12);ctx.lineTo(side*24,26);ctx.closePath();ctx.fill();ctx.stroke()}ctx.restore()}
