@@ -648,6 +648,14 @@ function update(dt){if(menuOpen)return;if(bossIntroFx){bossIntroFx.life=Math.max
   const base=Math.atan2(player.y-e.y,player.x-e.x),speed=e.squad?3.05:2.65,spread=e.squad?.24:.16;
   for(let k=-1;k<=1;k++){const a=base+k*spread;enemyShots.push({x:e.x,y:e.y+12,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:260,eliteShot:true,sourceKind:'elite'})}
   e.fire=e.squad?105+Math.random()*35:130+Math.random()*45;
+ }else if(e.kind==='interceptor'){
+  const base=Math.atan2(player.y-e.y,player.x-e.x),speed=3.35;
+  for(let k=-1;k<=1;k++){const a=base+k*.19;enemyShots.push({x:e.x,y:e.y+12,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:190,sourceKind:'interceptor'})}
+  e.fire=175+Math.random()*35;
+ }else if(e.kind==='stealth'){
+  const base=Math.atan2(player.y-e.y,player.x-e.x);
+  for(const off of [-.13,.13]){const a=base+off;enemyShots.push({x:e.x,y:e.y+12,vx:Math.cos(a)*2.75,vy:Math.sin(a)*2.75,life:230,sourceKind:'stealth'})}
+  e.fire=190+Math.random()*45;
  }else{
   let a=Math.atan2(player.y-e.y,player.x-e.x);
   enemyShots.push({x:e.x,y:e.y+14,vx:Math.cos(a)*2.15,vy:Math.max(2.1,Math.sin(a)*2.15),life:240,sourceKind:e.kind||'normal'});
