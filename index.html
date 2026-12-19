@@ -263,7 +263,7 @@ function releaseAction(){
   const rows=[0,1,2,3][tier],perRow=[0,3,4,5][tier];
   for(let row=0;row<rows;row++)for(let i=0;i<perRow;i++){
    const lane=i-(perRow-1)/2,spread=lane*20+(row%2?8:0);
-   bullets.push({x:player.x+spread,y:player.y+22+row*13,vx:lane*.42,vy:-7.8-row*.2,d:missileBase*1.18,r:10.5,life:390,missile:true,homing:true,target:null,chargeMissile:true,heavyCharge:true,launchDelay:row*15,blast:66+tier*15});
+   bullets.push({x:player.x+spread,y:player.y+22+row*13,vx:lane*.42,vy:-7.8-row*.2,d:missileBase*1.18,r:10.5,life:390,missile:true,homing:true,target:null,wingMissile:true,chargeMissile:true,heavyCharge:true,launchDelay:row*15,blast:66+tier*15});
   }
   burst(player.x,player.y-24,'#ff8a32',tier===3?105:58);
   toast(['','玄武·重装导弹齐射 · 3枚','玄武·重装导弹齐射 · 8枚','玄武·重装毁灭齐射 · 15枚'][tier]);
