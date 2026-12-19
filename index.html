@@ -351,9 +351,9 @@ function updateSpawnDirector(dt){
   if(enemies.length<34){spawnEnemyWave(false);nextWaveAt=combatElapsed+19+Math.random()*7}
   else nextWaveAt=combatElapsed+3;
  }
- if(!miniSpawnedThisCycle&&bossThreat>=miniThreatNeed&&combatElapsed>=50&&combatElapsed-lastBossKillAt>=45){miniSpawnedThisCycle=true;bossWarningKind='mini';bossWarningTimer=5;toast('⚠ 击杀进度达标 · 精英指挥舰即将抵达！')}
- else if(bossThreat>=bossThreatNeed&&combatElapsed>=90&&combatElapsed-lastBossKillAt>=120){bossWarningKind='main';bossWarningTimer=6;toast('🚨 击杀威胁已满 · BOSS即将抵达！')}
- else if(combatElapsed>=((bossCycle===0)?150:180)&&combatElapsed-lastBossKillAt>=120){bossWarningKind='main';bossWarningTimer=6;toast('🚨 战场持续升级 · BOSS即将抵达！')}
+ if(!miniSpawnedThisCycle&&bossThreat>=miniThreatNeed&&combatElapsed>=50&&combatElapsed-lastBossKillAt>=45){miniSpawnedThisCycle=true;beginBossWarning('mini')}
+ else if(bossThreat>=bossThreatNeed&&combatElapsed>=90&&combatElapsed-lastBossKillAt>=120){beginBossWarning('main')}
+ else if(combatElapsed>=((bossCycle===0)?150:180)&&combatElapsed-lastBossKillAt>=120){beginBossWarning('main')}
  updateThreatHud();
 }
 function nearestDomainTarget(x,y){if(boss&&boss.hp>0&&!boss.mini)return boss;let best=null,dist=Infinity;for(const e of enemies){if(e.hp<=0)continue;const d=(e.x-x)*(e.x-x)+(e.y-y)*(e.y-y);if(d<dist){dist=d;best=e}}if(boss&&boss.hp>0){const d=(boss.x-x)*(boss.x-x)+(boss.y-y)*(boss.y-y);if(d<dist)best=boss}return best}
@@ -403,9 +403,13 @@ let weaponTouchHandledAt=0;weaponOptions.addEventListener('touchend',e=>{const b
 document.addEventListener('pointerdown',e=>{if(!weaponbar.contains(e.target))closeWeaponPanel()});
 setWeapon(weaponMode);
 function beamDamageMultiplier(q,o){const bend=q.bend||0;let nearest=Infinity;for(let k=0;k<=28;k++){const t=k/28,by=q.y*(1-t),bx=q.x+bend*t+Math.sin(t*Math.PI)*bend*.22;nearest=Math.min(nearest,Math.hypot(o.x-bx,o.y-by))}if(nearest>q.width*.78+o.r)return 0;return (nearest<=q.width*.28?1.5:1)*((q.evo||[]).includes('precision')?1.5:1)}
-function updateDrillSatellite(dt){const step=dt/16.7;drillSatellite.timer+=dt;if(drillSatellite.timer>=5000){drillSatellite.timer-=5000;const a=Math.random()*Math.PI*2,orbit=frame*.035,sx=player.x+Math.cos(orbit)*43,sy=player.y+Math.sin(orbit)*23;drillSatellite.shots.push({x:sx,y:sy,vx:Math.cos(a)*7.2,vy:Math.sin(a)*7.2,bounces:0,life:520,hit:[],hitBoss:false,spin:0});burst(sx,sy,'#8deaff',9)}drillSatellite.shots.forEach(q=>{q.x+=q.vx*step;q.y+=q.vy*step;q.spin+=step*.42;q.life-=step;if(q.x<12||q.x>W-12){q.x=Math.max(12,Math.min(W-12,q.x));q.vx*=-1;q.bounces++}if(q.y<12||q.y>H-12){q.y=Math.max(12,Math.min(H-12,q.y));q.vy*=-1;q.bounces++}enemies.forEach(e=>{if(e.hp>0&&!q.hit.includes(e)&&Math.hypot(e.x-q.x,e.y-q.y)<e.r+13){e.hp-=player.damage*3.2*weaponDamageScale();q.hit.push(e);burst(q.x,q.y,'#8deaff',12)}});if(boss&&boss.hp>0&&!q.hitBoss&&Math.hypot(boss.x-q.x,boss.y-q.y)<boss.r+15){damageBoss(player.damage*4.2*weaponDamageScale(),q.x,q.y);q.hitBoss=true;burst(q.x,q.y,'#b8f7ff',20)}});drillSatellite.shots=drillSatellite.shots.filter(q=>q.life>0&&q.bounces<3)}
+function updateDrillSatellite(dt){const step=dt/16.7;if(hasCombatTarget())drillSatellite.timer+=dt;if(hasCombatTarget()&&drillSatellite.timer>=5000){drillSatellite.timer-=5000;const a=Math.random()*Math.PI*2,orbit=frame*.035,sx=player.x+Math.cos(orbit)*43,sy=player.y+Math.sin(orbit)*23;drillSatellite.shots.push({x:sx,y:sy,vx:Math.cos(a)*7.2,vy:Math.sin(a)*7.2,bounces:0,life:520,hit:[],hitBoss:false,spin:0});burst(sx,sy,'#8deaff',9)}drillSatellite.shots.forEach(q=>{q.x+=q.vx*step;q.y+=q.vy*step;q.spin+=step*.42;q.life-=step;if(q.x<12||q.x>W-12){q.x=Math.max(12,Math.min(W-12,q.x));q.vx*=-1;q.bounces++}if(q.y<12||q.y>H-12){q.y=Math.max(12,Math.min(H-12,q.y));q.vy*=-1;q.bounces++}enemies.forEach(e=>{if(e.hp>0&&!q.hit.includes(e)&&Math.hypot(e.x-q.x,e.y-q.y)<e.r+13){e.hp-=player.damage*3.2*weaponDamageScale();q.hit.push(e);burst(q.x,q.y,'#8deaff',12)}});if(boss&&boss.hp>0&&!q.hitBoss&&Math.hypot(boss.x-q.x,boss.y-q.y)<boss.r+15){damageBoss(player.damage*4.2*weaponDamageScale(),q.x,q.y);q.hitBoss=true;burst(q.x,q.y,'#b8f7ff',20)}});drillSatellite.shots=drillSatellite.shots.filter(q=>q.life>0&&q.bounces<3)}
  function steerRocket(q,step){let t=q.target;if(!t||t.hp<=0){let pool=enemies.filter(e=>e.hp>0);if(boss&&boss.hp>0)pool.push(boss);t=pool.length?pool.reduce((a,e)=>Math.hypot(e.x-q.x,e.y-q.y)<Math.hypot(a.x-q.x,a.y-q.y)?e:a):null;q.target=t}if(!t)return;const speed=Math.max(8.4,Math.hypot(q.vx,q.vy)),a=Math.atan2(t.y-q.y,t.x-q.x),turn=Math.min(1,(q.chain?.19:.115)*step);q.vx+=(Math.cos(a)*speed-q.vx)*turn;q.vy+=(Math.sin(a)*speed-q.vy)*turn;}
+function hasCombatTarget(){return bossWarningTimer<=0&&((boss&&boss.hp>0)||enemies.some(e=>e.hp>0&&e.y>-30&&e.y<H+40))}
+function clearPlayerProjectilesForBoss(){shots=[];bullets=[];domainShots=[];drillSatellite.shots=[];player.fire=0;wingGunTimer=0;wingMissileTimer=0;drillSatellite.timer=0}
+function beginBossWarning(kind){bossWarningKind=kind;bossWarningTimer=2;clearPlayerProjectilesForBoss();toast(kind==='mini'?'⚠ 精英指挥舰即将抵达 · 2秒后进入战斗':'🚨 BOSS即将抵达 · 2秒准备时间')}
 function fire(){
+ if(!hasCombatTarget()){player.fire=0;return}
  const wl=weaponLevelScale(),growth=Math.max(0,gunExtra),overloadBoost=overloadTimer>0?1.5:1,evo=evolutionState[weaponMode]||[],hasEvo=id=>evo.includes(id);
  if(weaponMode==='beam'){
   player.fire=0;
@@ -439,6 +443,7 @@ function fire(){
  }
 }
 function fireWingWeapons(step){
+ if(!hasCombatTarget())return;
  if(wingCannon>0){
   wingGunTimer-=step;
   if(wingGunTimer<=0){
